@@ -25,6 +25,7 @@ import villagerData from '@/constants/villagers.json'
 // Game logic
 import { generateGrid, prefilledAnswers } from '@/lib/game/grid'
 import { loadStats, recordVillagerPick, saveStats, sortVillagersByCount } from '@/lib/stats/stats'
+import { withStableIds } from '@/lib/game/villagers'
 
 /**
  * Initial State
@@ -42,8 +43,8 @@ export const villagers = createSlice({
   name: 'villagers',
   initialState,
   reducers: {
-    increaseVillagerStat: (state, villagerName: PayloadAction<string>) => {
-      const updated = recordVillagerPick(current(state.gameStats), villagerName.payload)
+    increaseVillagerStat: (state, villagerId: PayloadAction<string>) => {
+      const updated = recordVillagerPick(current(state.gameStats), villagerId.payload)
 
       if (updated) {
         saveStats(localStorage, updated)
@@ -98,6 +99,9 @@ export const setupVillagerStore = createAsyncThunk(
     } else {
       console.log('In development mode');
     }
+
+    // Older-game villagers have no id in the data; give them one
+    villagersData = withStableIds(villagersData)
 
     // Debug mode: ?fillInGrid starts the game already solved
     const isGridFilledIn = new URLSearchParams(window.location.search).get(QUERY_PARAM_FILL_IN_GRID) !== null

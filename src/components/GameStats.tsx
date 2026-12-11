@@ -55,10 +55,10 @@ export default function GameStats () {
   /**
    * Methods
    */
-  // Grab the villager image based on the given villager name
-  function grabVillagerImage (name: string) {
+  // Grab the villager image based on the given villager id
+  function grabVillagerImage (id: string) {
     return allVillagersData
-      .find(villager => villager.name.toLowerCase() === name.toLowerCase())
+      .find(villager => villager.id === id)
       ?.image_url || ''
   }
 
@@ -106,9 +106,9 @@ export default function GameStats () {
               {/* Image */}
               <div className="w-100 aspect-[3/4] overflow-hidden border-white border-2 rounded">
                 {
-                  grabVillagerImage(villager.name) &&
+                  grabVillagerImage(villager.id) &&
                   <Image
-                    src={grabVillagerImage(villager.name)}
+                    src={grabVillagerImage(villager.id)}
                     alt={villager.name}
                     // className="h-full w-auto"
                     className="h-full object-contain p-2"

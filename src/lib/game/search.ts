@@ -1,6 +1,17 @@
-import capitalizeLetter from '@/utilities/capitalizeLetter'
-
 import type { VillagerType } from '@/types/VillagerType'
+
+/** One autocomplete entry. Villagers who share a name (two Carmens) share one entry. */
+export type Suggestion = {
+  /** Normalized name, unique per suggestion. */
+  key: string
+  /** Name as shown, with its accents and capitals: "Étoile", "Big Top". */
+  label: string
+  /** Every unused villager with this name. */
+  villagers: VillagerType[]
+}
+
+/** A piece of a suggestion label, marked when it is the part the player typed. */
+export type LabelPart = { text: string; isMatch: boolean }
 
 /** Lowercase a name and strip accents: "Étoile" → "etoile". */
 export function normalizeName(name: string): string {
@@ -8,45 +19,61 @@ export function normalizeName(name: string): string {
 }
 
 /**
- * Suggestions for the typed text: normalized names that contain it, without duplicates.
- *
- * Note: the input is not normalized, so typing capitals finds nothing. Kept unchanged
- * here and fixed separately.
+ * Suggestions for the typed text, ignoring case and accents, in data order.
+ * Villagers in `usedIds` are left out: each villager can be used once per grid.
  */
-export function searchVillagerNames(villagers: readonly VillagerType[], input: string): string[] {
-  return [...new Set(villagers.map((v) => normalizeName(v.name)).filter((name) => name.includes(input)))]
-}
+export function searchVillagers(
+  villagers: readonly VillagerType[],
+  input: string,
+  usedIds: ReadonlySet<string> = new Set(),
+): Suggestion[] {
+  const query = normalizeName(input)
+  const byName = new Map<string, Suggestion>()
 
-/**
- * The villager a suggestion refers to.
- *
- * Note: this compares against the lowercased (not normalized) name and returns the
- * first match, so accented names are never found and duplicate names (Carmen, Lulu)
- * always resolve to the first villager. Kept unchanged here and fixed separately.
- */
-export function findVillagerBySuggestion(villagers: readonly VillagerType[], suggestion: string): VillagerType | undefined {
-  return villagers.find((v) => v.name.toLowerCase() === suggestion.toLowerCase())
-}
-
-/** Whether a villager is a valid answer for a cell, compared by name. */
-export function isValidAnswer(validVillagers: readonly VillagerType[] | undefined, villager: VillagerType | undefined): boolean {
-  return validVillagers?.some((v) => v.name.toLowerCase() === villager?.name.toLowerCase()) ?? false
-}
-
-/**
- * Split a capitalized suggestion around the typed text so the match can be underlined:
- * ("bones", "on") → ["B", "on", "es"].
- */
-export function splitOnMatch(suggestion: string, input: string): string[] {
-  const start = suggestion.indexOf(input)
-  const name = capitalizeLetter(suggestion)
-  const parts: string[] = []
-
-  if (start > 0) {
-    parts.push(name.substring(0, start))
+  for (const villager of villagers) {
+    if (usedIds.has(villager.id)) {
+      continue
+    }
+    const key = normalizeName(villager.name)
+    if (!key.includes(query)) {
+      continue
+    }
+    const existing = byName.get(key)
+    if (existing) {
+      existing.villagers.push(villager)
+    } else {
+      byName.set(key, { key, label: villager.name, villagers: [villager] })
+    }
   }
-  parts.push(name.substring(start, start + input.length), name.substring(start + input.length))
-  return parts
+
+  return [...byName.values()]
+}
+
+/**
+ * The villager a picked suggestion answers the cell with, or null for a wrong answer.
+ * When several villagers share the name, the one that fits the cell is chosen.
+ */
+export function resolveAnswer(suggestion: Suggestion, validVillagers: readonly VillagerType[] | undefined): VillagerType | null {
+  const validIds = new Set(validVillagers?.map((v) => v.id))
+  return suggestion.villagers.find((v) => validIds.has(v.id)) ?? null
+}
+
+/**
+ * Split a label around the typed text so the match can be underlined, ignoring case
+ * and accents: ("Bones", "on") → B | on (match) | es.
+ */
+export function splitOnMatch(label: string, input: string): LabelPart[] {
+  const query = normalizeName(input)
+  const start = normalizeName(label).indexOf(query)
+  if (query === '' || start === -1) {
+    return [{ text: label, isMatch: false }]
+  }
+  const end = start + query.length
+  return [
+    { text: label.slice(0, start), isMatch: false },
+    { text: label.slice(start, end), isMatch: true },
+    { text: label.slice(end), isMatch: false },
+  ].filter((part) => part.text !== '')
 }
 
 /** Name hint: keep the first letter and spaces, hide the rest. "Big Top" → "B-- ---". */

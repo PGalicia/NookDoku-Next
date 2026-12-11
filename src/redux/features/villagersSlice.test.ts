@@ -38,9 +38,9 @@ function stateWithStats(gameStats: Partial<GameStatsType> = {}): VillagersState 
 }
 
 describe('villagersSlice stat reducers', () => {
-  it('increments a villager count, re-sorts by count and saves to localStorage', () => {
+  it('increments a villager count by id, re-sorts by count and saves to localStorage', () => {
     let state = reducer(stateWithStats(), increaseVillagerStat('bones'))
-    state = reducer(state, increaseVillagerStat('BONES'))
+    state = reducer(state, increaseVillagerStat('bones'))
 
     expect(state.gameStats.villagers).toEqual([
       { id: 'bones', name: 'Bones', count: 2 },
@@ -51,7 +51,7 @@ describe('villagersSlice stat reducers', () => {
 
   it('ignores a villager that is not in the saved stats', () => {
     const before = stateWithStats()
-    expect(reducer(before, increaseVillagerStat('Nobody'))).toEqual(before)
+    expect(reducer(before, increaseVillagerStat('nobody'))).toEqual(before)
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBeNull()
   })
 
@@ -172,14 +172,15 @@ describe('setupVillagerStore', () => {
   })
 
   it('loads existing stats from localStorage and sorts villagers by count', async () => {
+    const [a, b, c] = allVillagers
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
       highScore: 150,
       gamesFinished: 3,
       gamesPlayed: 5,
       villagers: [
-        { id: 'a', name: 'A', count: 1 },
-        { id: 'b', name: 'B', count: 7 },
-        { id: 'c', name: 'C', count: 3 },
+        { id: a.id, name: a.name, count: 1 },
+        { id: b.id, name: b.name, count: 7 },
+        { id: c.id, name: c.name, count: 3 },
       ],
     }))
 
@@ -187,8 +188,8 @@ describe('setupVillagerStore', () => {
     const stats = store.getState().villagersReducer.gameStats
 
     expect(stats).toMatchObject({ highScore: 150, gamesFinished: 3, gamesPlayed: 5 })
-    expect(stats.villagers.map((v) => v.name)).toEqual(['B', 'C', 'A'])
-    expect(savedStats().villagers.map((v) => v.name)).toEqual(['B', 'C', 'A'])
+    expect(stats.villagers.slice(0, 3).map((v) => v.name)).toEqual([b.name, c.name, a.name])
+    expect(savedStats().villagers.slice(0, 3).map((v) => v.count)).toEqual([7, 3, 1])
   })
 
   it(`fills in the grid when ?${QUERY_PARAM_FILL_IN_GRID} is set`, async () => {
@@ -216,9 +217,7 @@ describe('setupVillagerStore', () => {
     expect(store.getState().gridObjectReducer.isGridSetup).toBe(true)
   })
 
-  // Known bug: stats saved before a villager was added to the data never gain
-  // that villager, so picking them is never counted. Fixed in the bug-fix PR.
-  it.fails('adds villagers that are missing from older saved stats', async () => {
+  it('adds villagers that are missing from older saved stats', async () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
       highScore: 0,
       gamesFinished: 0,
@@ -226,6 +225,21 @@ describe('setupVillagerStore', () => {
       villagers: [{ id: allVillagers[0].id, name: allVillagers[0].name, count: 2 }],
     }))
     const { store } = await setup()
-    expect(store.getState().villagersReducer.gameStats.villagers).toHaveLength(allVillagers.length)
+    const stats = store.getState().villagersReducer.gameStats.villagers
+    expect(stats).toHaveLength(allVillagers.length)
+    expect(stats[0]).toEqual({ id: allVillagers[0].id, name: allVillagers[0].name, count: 2 })
+  })
+
+  it('moves counts saved under an empty id (older saves) to the villager\'s new id', async () => {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+      highScore: 0,
+      gamesFinished: 0,
+      gamesPlayed: 0,
+      villagers: [{ id: '', name: 'Carmen', count: 4 }, { id: 'rbt16', name: 'Carmen', count: 1 }],
+    }))
+    const { store } = await setup()
+    const stats = store.getState().villagersReducer.gameStats.villagers
+    expect(stats.find((v) => v.id === 'wiki:Carmen_(mouse)')?.count).toBe(4)
+    expect(stats.find((v) => v.id === 'rbt16')?.count).toBe(1)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 
 import AutocompleteDefault from '@/components/AutocompleteDefault'
@@ -139,34 +139,51 @@ describe('AutocompleteDefault answering', () => {
   })
 })
 
-describe('AutocompleteDefault known bugs (fixed in the bug-fix PR)', () => {
-  // Suggestions strip accents ("etoile") but the lookup compares against "étoile".
-  it.fails.each(['Étoile', 'Renée'])('accepts %s, whose name has an accent', (name) => {
+describe('AutocompleteDefault names', () => {
+  it.each(['Étoile', 'Jūbei', 'Renée', 'Viché'])('accepts %s, whose name has an accent, typed without it', (name) => {
     const target = villager(name)
     const { store, input } = renderAutocomplete([cell({ villagers: [target] })])
     submit(input, name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase())
     expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: target }])
   })
 
-  // Names are de-duplicated and looked up by name, so answering "carmen" on a mouse-Carmen
-  // cell is accepted but records the rabbit Carmen (wrong image and wrong stats).
-  it.fails('records the mouse Carmen, not the rabbit Carmen who shares the name', () => {
-    const mouseCarmen = villager('Carmen', 'Mouse')
-    const { store, input } = renderAutocomplete([cell({ villagers: [mouseCarmen] })])
-    submit(input, 'carmen')
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: mouseCarmen }])
+  it('shows names as written, with accents and capitals', () => {
+    const { input } = renderAutocomplete([cell({ villagers: [bob] })])
+    type(input, 'etoi')
+    expect(suggestions()).toEqual(['Étoile'])
+    type(input, 'big t')
+    expect(suggestions()).toEqual(['Big Top'])
   })
 
-  // The input is matched against lowercase names without lowercasing the input.
-  it.fails('matches regardless of the case typed', () => {
+  it('matches regardless of the case typed', () => {
     const { input } = renderAutocomplete([cell({ villagers: [bob] })])
     type(input, 'Bob')
     expect(suggestions()).toContain('Bob')
   })
 
-  // The highlight can move above the first suggestion; Enter then reads
-  // suggestions[-1] and throws inside the key handler.
-  it.fails('keeps the highlight on the list when pressing ArrowUp at the top', () => {
+  it('underlines the typed part of each suggestion', () => {
+    const { input } = renderAutocomplete([cell({ villagers: [bob] })])
+    type(input, 'ETO')
+    expect(screen.getByText('Éto').className).toBe('underline')
+  })
+
+  it.each([
+    ['Mouse', 'Rabbit'],
+    ['Rabbit', 'Mouse'],
+  ])('records the %s Carmen, not the %s Carmen who shares the name', (fits, other) => {
+    const target = villager('Carmen', fits)
+    const { store, input } = renderAutocomplete([cell({ villagers: [target] })])
+    submit(input, 'carmen')
+
+    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: target }])
+    const stats = store.getState().villagersReducer.gameStats.villagers
+    expect(stats.find((v) => v.id === target.id)?.count).toBe(1)
+    expect(stats.find((v) => v.id === villager('Carmen', other).id)?.count).toBe(0)
+  })
+})
+
+describe('AutocompleteDefault keyboard', () => {
+  it('keeps the highlight on the first suggestion when pressing ArrowUp at the top', () => {
     const { store, input } = renderAutocomplete([cell({ villagers: [bob] })])
     const handlerErrors: unknown[] = []
     const captureError = (event: ErrorEvent) => {
@@ -185,16 +202,67 @@ describe('AutocompleteDefault known bugs (fixed in the bug-fix PR)', () => {
     expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
   })
 
-  // Rule: a villager can only be used once per grid.
-  it.fails('rejects a villager already used in another cell', () => {
-    const { store, input } = renderAutocomplete([
+  it('keeps the highlight on the last suggestion when pressing ArrowDown at the bottom', () => {
+    const { store, input } = renderAutocomplete([cell({ villagers: [bones] })])
+    type(input, 'bones')
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bones }])
+  })
+
+  it('submits the clicked row even without hovering it first', () => {
+    const { store, input } = renderAutocomplete([cell({ villagers: [bones] })])
+    type(input, 'bo')
+    fireEvent.click(screen.getAllByRole('listitem')[suggestions().indexOf('Bones')])
+    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bones }])
+  })
+})
+
+describe('AutocompleteDefault one use per villager', () => {
+  function answerThenOpen(secondCellVillagers: ReturnType<typeof villager>[]) {
+    const rendered = renderAutocomplete([
       cell({ row: 0, col: 0, villagers: [bob] }),
-      cell({ row: 0, col: 1, villagers: [bob, bones] }),
+      cell({ row: 0, col: 1, villagers: secondCellVillagers }),
     ])
-    submit(input, 'bob')
-    store.dispatch(updateSelectedCell(1))
-    store.dispatch(openPickAVillagerModal())
+    submit(rendered.input, 'bob')
+    act(() => {
+      rendered.store.dispatch(updateSelectedCell(1))
+      rendered.store.dispatch(openPickAVillagerModal())
+    })
+    return rendered
+  }
+
+  it('hides a villager already used in another cell from the suggestions', () => {
+    const { input } = answerThenOpen([bob, bones])
+    type(input, 'bo')
+    expect(suggestions()).not.toContain('Bob')
+    expect(suggestions()).toContain('Bones')
+  })
+
+  it('does not record or charge anything when the only match is already used', () => {
+    const { store, input } = answerThenOpen([bob, bones])
     submit(input, 'bob')
     expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
+    expect(grid(store).gridObject[1].currentScore).toBe(3)
+  })
+
+  it('still offers the other villager who shares a used name', () => {
+    const rabbit = villager('Carmen', 'Rabbit')
+    const mouse = villager('Carmen', 'Mouse')
+    const { store, input } = renderAutocomplete([
+      cell({ row: 0, col: 0, villagers: [rabbit] }),
+      cell({ row: 0, col: 1, villagers: [mouse] }),
+    ])
+    submit(input, 'carmen')
+    act(() => {
+      store.dispatch(updateSelectedCell(1))
+    })
+    submit(input, 'carmen')
+
+    expect(grid(store).selectedAnswers).toEqual([
+      { cellIndex: 0, villager: rabbit },
+      { cellIndex: 1, villager: mouse },
+    ])
   })
 })
