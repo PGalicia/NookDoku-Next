@@ -140,6 +140,12 @@ describe('hints', () => {
     expect(state.gridObject[0].isShowingHintName).toBe(true)
   })
 
+  it('do nothing when no cell is selected', () => {
+    const before = stateWithGrid(-1)
+    expect(reducer(before, showCellHintImagesOnCurrentSelectedCell())).toEqual(before)
+    expect(reducer(before, showCellHintNamesOnCurrentSelectedCell())).toEqual(before)
+  })
+
   it('do not cost points by themselves (the component dispatches the score decrease)', () => {
     const state = reducer(stateWithGrid(0), showCellHintImagesOnCurrentSelectedCell())
     expect(state.gridObject[0].currentScore).toBe(3)
@@ -165,7 +171,7 @@ describe('getGridCellIndex', () => {
   })
 
   it('throws for a cell outside the grid', () => {
-    expect(() => getGridCellIndex(3, 0)).toThrow('Target key does not exist')
+    expect(() => getGridCellIndex(3, 0)).toThrow('outside the 3x3 grid')
   })
 })
 

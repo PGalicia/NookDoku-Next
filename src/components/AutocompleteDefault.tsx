@@ -18,8 +18,8 @@ import { closePickAVillagerModal } from '@/redux/features/modalSlice'
 import type { VillagerType } from '@/types/VillagerType'
 import type { RootState } from '@/redux/store'
 
-// Utilities
-import capitalizeLetter from '@/utilities/capitalizeLetter'
+// Game logic
+import { findVillagerBySuggestion, isValidAnswer, searchVillagerNames, splitOnMatch } from '@/lib/game/search'
 
 // React
 import { useEffect, useState } from 'react'
@@ -56,11 +56,7 @@ export default function AutocompleteDefault() {
    * Actions
    */
   function resultList() {
-    return [...new Set(allVillagersData.map((villager) => {
-      return villager.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    }).filter((name: string) => {
-      return name.includes(inputText)
-    }))]
+    return searchVillagerNames(allVillagersData, inputText)
   }
 
   // Update the chosen index based on where the user hovers to
@@ -97,14 +93,14 @@ export default function AutocompleteDefault() {
     
     // Grab the target villager
     const name = suggestions[chosenIndex]
-    const targetVillager = allVillagersData.find((villager: VillagerType) => villager.name.toLowerCase() === name.toLowerCase()) as VillagerType
+    const targetVillager = findVillagerBySuggestion(allVillagersData, name) as VillagerType
 
     // Grab the target gridObject
     const targetGridObject = getGridObjectBasedOnCellIndex(currentlySelectedCell)(gridObject)!
     const validVillagers: VillagerType[] = targetGridObject?.villagers
 
     // Check to see if targetVillager is in the target gridObject (ie user choose a correct answer)
-    if (validVillagers?.some(villager => villager.name.toLowerCase() === targetVillager?.name.toLowerCase())) {
+    if (isValidAnswer(validVillagers, targetVillager)) {
       // Add the villager to 'selectedAnswers' list. This is to prevent user from accessing an already answered cell
       dispatch(addToSelectedAnswers({
         cellIndex: currentlySelectedCell,
@@ -131,35 +127,6 @@ export default function AutocompleteDefault() {
       dispatch(markGameHasStarted())
       dispatch(increaseGamesPlayedStat())
     }
-  }
-
-  // Split the given villager name to allow to be target for css styling
-  function splitVillagerNameToAllowStyling (name: string) {
-    // Grab the starting index in villager name based on what is on the input
-    const targetStringIndex = name.indexOf(inputText)
-
-    // Capitalize the villager name
-    const capitalizeName = capitalizeLetter(name)
-
-    // Will hold the list of string that makes up the villager name
-    const splitString = []
-
-    // If the target index is not in the beginning of the text, add the first portion of the name to the list
-    // This check is to prevent adding an broken string into the list if the target index is 0
-    if (targetStringIndex > 0) {
-      splitString.push(capitalizeName.substring(0, targetStringIndex))
-    }
-
-    splitString.push(
-      // Add in the portion of the villager name that matches the input
-      capitalizeName.substring(targetStringIndex, targetStringIndex + inputText.length),
-
-      // Add in the rest of the villagerName if any
-      capitalizeName.substring(targetStringIndex + inputText.length)
-    )
-
-    // Return the parsed villager name
-    return splitString
   }
 
   // Actions needed when closing the modal
@@ -191,7 +158,7 @@ export default function AutocompleteDefault() {
             onClick={() => onVillagerClick()}
             onMouseEnter={() => onMouseEnter(index)}
           >
-            {splitVillagerNameToAllowStyling(suggestion).map((block, index) => (
+            {splitOnMatch(suggestion, inputText).map((block, index) => (
               <span
                 key={`Suggestion: ${index}`}
                 className={block.toLowerCase() === inputText.toLowerCase() ? 'underline' : ''}

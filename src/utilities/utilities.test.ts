@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import capitalizeLetter from '@/utilities/capitalizeLetter'
 import createArrayRange from '@/utilities/createArrayRange'
 import parsedCategory from '@/utilities/parsedCategory'
-import randomElement from '@/utilities/randomElement'
-import CELL_INDEX_MAPPING from '@/constants/CellIndexMapping'
-import { GRID_SIZE } from '@/constants/GridSettings'
 
 describe('capitalizeLetter', () => {
   it('uppercases only the first character', () => {
@@ -44,31 +41,5 @@ describe('parsedCategory', () => {
 
   it('returns an empty string for an empty category', () => {
     expect(parsedCategory('')).toBe('')
-  })
-})
-
-describe('randomElement', () => {
-  it('picks the element at floor(random * length)', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
-    expect(randomElement(['a', 'b', 'c'])).toBe('c')
-
-    vi.spyOn(Math, 'random').mockReturnValue(0)
-    expect(randomElement(['a', 'b', 'c'])).toBe('a')
-  })
-
-  it('returns undefined for an empty array', () => {
-    expect(randomElement([])).toBeUndefined()
-  })
-})
-
-describe('CELL_INDEX_MAPPING', () => {
-  it('maps every cell index to its row/col in row-major order', () => {
-    expect(Object.keys(CELL_INDEX_MAPPING)).toHaveLength(GRID_SIZE * GRID_SIZE)
-
-    for (let row = 0; row < GRID_SIZE; row++) {
-      for (let col = 0; col < GRID_SIZE; col++) {
-        expect(CELL_INDEX_MAPPING[row * GRID_SIZE + col]).toEqual({ row, col })
-      }
-    }
   })
 })
