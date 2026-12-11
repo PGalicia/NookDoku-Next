@@ -81,5 +81,7 @@ export function loadVillagers(store: TestStore, gameStats: Partial<GameStatsType
       villagers: allVillagers.map(({ id, name }) => ({ id, name, count: 0 })),
       ...gameStats,
     },
+    grid: [],
+    selectedAnswers: [],
   }, 'test'))
 }

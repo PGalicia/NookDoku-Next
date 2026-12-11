@@ -197,12 +197,11 @@ describe('getCurrentCellVillagerCount', () => {
     expect(getCurrentCellVillagerCount(0, 0)(grid)).toBe(2)
   })
 
-  it('returns -1 for a cell that does not exist', () => {
-    expect(getCurrentCellVillagerCount(2, 2)(grid)).toBe(-1)
+  it('returns 0 for a cell that does not exist', () => {
+    expect(getCurrentCellVillagerCount(2, 2)(grid)).toBe(0)
   })
 
-  // Known bug: `length || -1` turns 0 into -1. Fixed in the bug-fix PR.
-  it.fails('returns 0 for a cell with no valid villagers', () => {
+  it('returns 0 for a cell with no valid villagers', () => {
     expect(getCurrentCellVillagerCount(0, 1)(grid)).toBe(0)
   })
 })

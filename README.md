@@ -1,7 +1,7 @@
 # NookDoku
 
 ### Description:
-A trivia-like web application that tests your knowledge about the Animal Crossing intellectual property. This app uses NookiPedia API to grab animal crossing villager's information
+A trivia-like web application that tests your knowledge about the Animal Crossing intellectual property. Villager data comes from the [Nookipedia API](https://api.nookipedia.com/) and is bundled with the app, so the site never calls the API.
 
 [Check it out](https://nook-doku-next.vercel.app/])
 
@@ -21,7 +21,17 @@ Use the Node version in `.nvmrc` (`nvm use`), then `npm ci`.
 | `npm run typecheck` | Type-check the project, tests included |
 | `npm run lint` | Lint |
 | `npm run build` | Production build |
+| `npm run data:villagers` | Refresh `src/constants/villagers.json` from the Nookipedia API |
+
+#### Refreshing villager data
+`npm run data:villagers` needs a Nookipedia API key. Put it in `.env.local`, which git ignores:
+
+```
+NOOKIPEDIA_API_KEY=your-key
+```
+
+The key is only used by that script on your machine. Do **not** add it to Vercel or give it a `NEXT_PUBLIC_` prefix: those variables are built into the public JavaScript. The script checks the response before writing, so a bad or partial download never replaces the file. Commit the updated JSON.
 
 CI runs lint, typecheck, tests with coverage and the build on every pull request.
 
-Tests marked `it.fails` document known bugs: they pass while the bug exists. When you fix one, change it to `it` and it must then pass.
+To document a known bug before fixing it, write the test with `it.fails`: it passes while the bug exists. When the bug is fixed, change it to `it`.

@@ -22,14 +22,20 @@ describe('withStableIds', () => {
   })
 
   it('builds missing ids from the Nookipedia page name', () => {
-    const mouseCarmen = raw.find((v) => v.url.endsWith('/Carmen_(mouse)'))!
+    const mouseCarmen = raw.find((v) => v.name === 'Carmen' && v.species === 'Mouse')!
     expect(mouseCarmen.id).toBe('')
     expect(withStableIds([mouseCarmen])[0].id).toBe('wiki:Carmen_(mouse)')
   })
 
-  it('decodes encoded page names', () => {
-    const encoded = { ...raw[0], id: '', url: 'https://nookipedia.com/wiki/Vich%C3%A9' }
-    expect(withStableIds([encoded])[0].id).toBe('wiki:Viché')
+  // Nookipedia has written page URLs both ways; the id must not change between refreshes,
+  // or saved stats would lose the villager.
+  it.each([
+    ['https://nookipedia.com/wiki/Carmen_(mouse)', 'wiki:Carmen_(mouse)'],
+    ['https://nookipedia.com/wiki/Carmen%20%28mouse%29', 'wiki:Carmen_(mouse)'],
+    ['https://nookipedia.com/wiki/Vich%C3%A9', 'wiki:Viché'],
+    ['https://nookipedia.com/wiki/Vich%E9', 'wiki:Vich%E9'],
+  ])('gives the same id however the URL is encoded (%s)', (url, id) => {
+    expect(withStableIds([{ ...raw[0], id: '', url }])[0].id).toBe(id)
   })
 
   it('does not modify the input', () => {

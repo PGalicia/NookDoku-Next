@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "data:villagers": "node --env-file-if-exists=.env.local scripts/update-villagers.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

@@ -123,9 +123,26 @@ describe('GameGrid game over', () => {
     expect(store.getState().villagersReducer.gameStats).toMatchObject({ gamesFinished: 1, highScore: 500 })
   })
 
-  // Known bug: setup already counts the pre-filled game, then this effect counts it again.
-  // Fixed in the bug-fix PR.
-  it.fails(`counts a ?${QUERY_PARAM_FILL_IN_GRID} game as finished once`, async () => {
+  // In the app, GameGrid is already on screen while setup runs. The grid must never
+  // arrive before the saved stats, or the game-over check updates empty stats and
+  // saves NaN over the real ones.
+  it(`saves valid stats when ?${QUERY_PARAM_FILL_IN_GRID} finishes the game while GameGrid is mounted`, async () => {
+    vi.spyOn(Math, 'random').mockImplementation(seededRandom(1))
+    window.history.replaceState({}, '', `/?${QUERY_PARAM_FILL_IN_GRID}`)
+    localStorage.setItem('nookdoku_stats', JSON.stringify({ highScore: 50, gamesFinished: 4, gamesPlayed: 6, villagers: [] }))
+    const store = makeTestStore()
+    renderGrid(store)
+
+    await act(async () => {
+      await store.dispatch(setupVillagerStore())
+    })
+
+    const saved = JSON.parse(localStorage.getItem('nookdoku_stats')!)
+    expect(saved).toMatchObject({ highScore: 50, gamesPlayed: 7, gamesFinished: 5 })
+    expect(store.getState().villagersReducer.gameStats).toMatchObject({ highScore: 50, gamesPlayed: 7, gamesFinished: 5 })
+  })
+
+  it(`counts a ?${QUERY_PARAM_FILL_IN_GRID} game as played and finished once`, async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(Math, 'random').mockImplementation(seededRandom(1))
     window.history.replaceState({}, '', `/?${QUERY_PARAM_FILL_IN_GRID}`)
@@ -133,6 +150,6 @@ describe('GameGrid game over', () => {
     await store.dispatch(setupVillagerStore())
     renderGrid(store)
 
-    expect(store.getState().villagersReducer.gameStats.gamesFinished).toBe(1)
+    expect(store.getState().villagersReducer.gameStats).toMatchObject({ gamesPlayed: 1, gamesFinished: 1 })
   })
 })

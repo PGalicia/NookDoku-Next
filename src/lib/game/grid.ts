@@ -95,14 +95,9 @@ export function findCellByIndex<T extends Pick<GridObjectType, 'row' | 'col'>>(
   return findCell(grid, row, col) ?? null
 }
 
-/**
- * How many villagers fit a cell; -1 when the cell does not exist.
- *
- * Note: a cell with no valid villagers also returns -1 (`0 || -1`). Callers only
- * check `> 0` and `=== 1`, so it is kept here unchanged and fixed separately.
- */
+/** How many villagers fit a cell; 0 when nobody does or the cell does not exist. */
 export function cellVillagerCount(grid: readonly GridObjectType[], row: number, col: number): number {
-  return findCell(grid, row, col)?.villagers?.length || -1
+  return findCell(grid, row, col)?.villagers.length ?? 0
 }
 
 function pickUnused(options: readonly CategoryType[], used: readonly CategoryType[], rng: Rng): CategoryType {
