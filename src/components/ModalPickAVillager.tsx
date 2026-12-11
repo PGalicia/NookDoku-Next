@@ -27,6 +27,10 @@ import ModalDefault from '@/components/ModalDefault'
 // Utilities
 import parsedCategory from '@/utilities/parsedCategory'
 
+// Game logic
+import { maskName } from '@/lib/game/search'
+import { canAffordHint } from '@/lib/game/scoring'
+
 export default function ModalPickAVillager () {
   /**
    * Redux
@@ -44,12 +48,12 @@ export default function ModalPickAVillager () {
 
   // Determine if the villager image hint button is disabled or not
   function disableVillagerImageHint () {
-    return isVillagerHintShowing() || currentScore() < 2
+    return isVillagerHintShowing() || !canAffordHint(currentScore())
   }
 
   // Determine if the villager name hint is button disabled or not
   function disableVillagerNameHint() {
-    return isVillagerNameShowing() || currentScore() < 2
+    return isVillagerNameShowing() || !canAffordHint(currentScore())
   }
 
   // Check to see if village image hint is showing
@@ -118,22 +122,6 @@ export default function ModalPickAVillager () {
 
     // Decrease the counter count
     dispatch(decreaseScoreOnCurrentSelectedCell())
-  }
-
-  /**
-   * Methods
-   */
-  // Update the given villager name to be a hint
-  function updateVillagerNameToBeAHint (villagerName: string) {
-    // Take the second letter and on and update them to be a '-' character
-    const updatedHintNameForHint = villagerName
-      .slice(1)
-      .split('')
-      .map(character => character === ' ' ? character : '-')
-      .join('')
-
-    // Combine first letter of the villager name with the 'updatedHintNameForHint'
-    return villagerName[0] + updatedHintNameForHint
   }
 
   return (
@@ -209,7 +197,7 @@ export default function ModalPickAVillager () {
                     {
                       isVillagerNameShowing() &&
                       <div className="text-center flex-grow-0 mt-2 tracking-widest font-mono">
-                        {updateVillagerNameToBeAHint(villager.name)}
+                        {maskName(villager.name)}
                       </div>
                     }
                   </div>

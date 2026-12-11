@@ -8,52 +8,10 @@ import { createSlice, PayloadAction, createSelector } from '@reduxjs/toolkit'
 import type { GridObjectType } from '@/types/GridObjectType';
 import type { SelectedAnwerType } from '@/types/SelectedAnwerType';
 
-// Constants
-import CELL_INDEX_MAPPING from '@/constants/CellIndexMapping'
-
-/**
- * Private functions
- */
-function _determineGridCellIndex (rowIndex: number, colIndex: number) {
-  for (const key in CELL_INDEX_MAPPING) {
-    const { row, col } = CELL_INDEX_MAPPING[key]
-    if (row === rowIndex && col === colIndex) {
-      return parseInt(key)
-    }
-  }
-
-  throw new Error('Target key does not exist. Cannot build grid')
-}
-
-function _showHint (currentGridObject: GridObjectType[], targetGridObject: GridObjectType, isImage: boolean = true) {
-  const { row: targetRow, col: targetCol } = targetGridObject
-  const gridObjectCopy = currentGridObject
-  const targetIndex = gridObjectCopy.findIndex(({ row, col }) => row === targetRow && col === targetCol)
-
-  if (targetIndex !== -1) {
-    if (isImage) {
-      targetGridObject.isShowingHintImages = true
-    } else {
-      targetGridObject.isShowingHintName = true
-    }
-
-    gridObjectCopy[targetIndex] = targetGridObject
-
-    return gridObjectCopy
-  }
-
-  return currentGridObject
-}
-
-function _getGridObjectBasedOnCellIndex (index: number, gridObject: GridObjectType[]) {
-  if (index < 0) {
-    return null
-  }
-
-  const { row: targetRow, col: targetCol } = CELL_INDEX_MAPPING[index]
-
-  return gridObject.find((obj: GridObjectType) => obj.row === targetRow && obj.col === targetCol) as GridObjectType
-}
+// Game logic
+import { toCellIndex } from '@/lib/game/cellIndex'
+import { cellVillagerCount, findCellByIndex } from '@/lib/game/grid'
+import { cellPoints, isGameComplete as isGridComplete, loseChance } from '@/lib/game/scoring'
 
 /**
  * Initial State
@@ -67,6 +25,12 @@ const initialState = {
   hasGameStarted: false,
   currentPlayerScore: 0,
   currentGameMaxScore: 0
+}
+
+type GridState = typeof initialState
+
+function selectedCell(state: GridState) {
+  return findCellByIndex(state.gridObject, state.currentlySelectedCell)
 }
 
 /**
@@ -83,76 +47,30 @@ export const gridObject = createSlice({
       state.currentlySelectedCell = cellIndex.payload
     },
     showCellHintImagesOnCurrentSelectedCell: (state) => {
-      const { gridObject, currentlySelectedCell } = state
-      const targetGridObject: GridObjectType | null = _getGridObjectBasedOnCellIndex(currentlySelectedCell, gridObject)
-
-      if (targetGridObject) {
-        state.gridObject = _showHint(gridObject, targetGridObject)
+      const cell = selectedCell(state)
+      if (cell) {
+        cell.isShowingHintImages = true
       }
     },
     showCellHintNamesOnCurrentSelectedCell: (state) => {
-      const { gridObject, currentlySelectedCell } = state
-      const targetGridObject: GridObjectType | null = _getGridObjectBasedOnCellIndex(currentlySelectedCell, gridObject)
-      
-      if (targetGridObject) {
-        state.gridObject = _showHint(gridObject, targetGridObject, false)
+      const cell = selectedCell(state)
+      if (cell) {
+        cell.isShowingHintName = true
       }
     },
     decreaseScoreOnCurrentSelectedCell: (state) => {
-      const { gridObject, currentlySelectedCell } = state
-      const targetGridObject: GridObjectType | null = _getGridObjectBasedOnCellIndex(currentlySelectedCell, gridObject)
-
-      if (!targetGridObject) {
-        return
-      }
-
-      const { row: targetRow, col: targetCol } = targetGridObject
-      const gridObjectCopy = gridObject
-      const targetIndex = gridObjectCopy.findIndex(({ row, col }) => row === targetRow && col === targetCol)
-  
-      if (targetIndex !== -1) {
-        // Calculate new score
-        const newScore = Math.max(0, targetGridObject.currentScore - 1)
-
-        // Update new score
-        targetGridObject.currentScore = newScore
-
-        // Determine if cell needs to be locked
-        targetGridObject.isComplete = targetGridObject.currentScore === 0
-  
-        gridObjectCopy[targetIndex] = targetGridObject
-  
-        state.gridObject = gridObjectCopy
+      const cell = selectedCell(state)
+      if (cell) {
+        const { currentScore, isLocked } = loseChance(cell.currentScore)
+        cell.currentScore = currentScore
+        cell.isComplete = isLocked
       }
     },
     markThatTheTargetGridObjectIsComplete: (state) => {
-      const { gridObject, currentlySelectedCell } = state
-      const targetGridObject: GridObjectType | null = _getGridObjectBasedOnCellIndex(currentlySelectedCell, gridObject)
-
-      if (!targetGridObject) {
-        return
-      }
-
-      const { row: targetRow, col: targetCol } = targetGridObject
-      const gridObjectCopy = gridObject
-      const targetIndex = gridObjectCopy.findIndex(({ row, col }) => row === targetRow && col === targetCol)
-
-      if (targetIndex !== -1) {
-        // Mark that the cell is completed
-        targetGridObject.isComplete = true
-  
-        gridObjectCopy[targetIndex] = targetGridObject
-  
-        // Update gridObject
-        state.gridObject = gridObjectCopy
-
-        // Adjust multiplier if the grid object only has one possible answer
-        const scoreMultiplier = targetGridObject.villagers.length === 1
-          ? 20
-          : 10;
-
-        // Update current player score
-        state.currentPlayerScore += (targetGridObject.currentScore * scoreMultiplier);
+      const cell = selectedCell(state)
+      if (cell) {
+        cell.isComplete = true
+        state.currentPlayerScore += cellPoints(cell)
       }
     },
     updateFillInGridStatus: (state, status: PayloadAction<boolean>) => {
@@ -176,32 +94,21 @@ export const gridObject = createSlice({
   }
 })
 
-export const isGameComplete = (gridObject: GridObjectType[]) => (
-  gridObject.every(({ isComplete }: GridObjectType) => {
-    return isComplete
-  })
-)
+export const isGameComplete = (gridObject: GridObjectType[]) => isGridComplete(gridObject)
 
-export const getGridCellIndex = (rowIndex: number, colIndex: number) => (
-  _determineGridCellIndex(rowIndex, colIndex)
-)
+export const getGridCellIndex = (rowIndex: number, colIndex: number) => toCellIndex(rowIndex, colIndex)
 
 export const getCurrentCellVillagerCount = (rowIndex: number, colIndex: number) => (
   createSelector(
     (gridObject: GridObjectType[]) => gridObject,
-    (gridObject) => {
-      return gridObject
-        .find((obj: GridObjectType) => obj.row === rowIndex && obj.col === colIndex)
-        ?.villagers
-        ?.length || -1
-    }
+    (gridObject) => cellVillagerCount(gridObject, rowIndex, colIndex)
   )
 )
 
 export const getGridObjectBasedOnCellIndex = (index: number) => (
   createSelector(
     (gridObject: GridObjectType[]) => gridObject,
-    (gridObject) => _getGridObjectBasedOnCellIndex(index, gridObject)
+    (gridObject) => findCellByIndex(gridObject, index)
   )
 )
 
