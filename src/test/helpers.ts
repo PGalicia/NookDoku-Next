@@ -5,6 +5,7 @@ import gridObjectReducer from '@/redux/features/gridObjectSlice'
 import modalReducer from '@/redux/features/modalSlice'
 import villagerData from '@/constants/villagers.json'
 import { GRID_CATEGORIES } from '@/constants/GridSettings'
+import { withStableIds } from '@/lib/game/villagers'
 
 import type { GridObjectType } from '@/types/GridObjectType'
 import type { GameStatsType, VillagerType } from '@/types/VillagerType'
@@ -25,7 +26,8 @@ export function makeTestStore() {
 
 export type TestStore = ReturnType<typeof makeTestStore>
 
-export const allVillagers = villagerData as VillagerType[]
+/** The bundled villagers, with ids filled in the way setup does. */
+export const allVillagers = withStableIds(villagerData as VillagerType[])
 
 /** Find a villager in the bundled data by name (and optionally species, for duplicate names). */
 export function villager(name: string, species?: string): VillagerType {
