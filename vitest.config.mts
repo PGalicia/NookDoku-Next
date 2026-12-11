@@ -2,10 +2,6 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  // Next needs tsconfig `jsx: preserve`; tests need JSX compiled, so set it here.
-  oxc: {
-    jsx: { runtime: 'automatic' },
-  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

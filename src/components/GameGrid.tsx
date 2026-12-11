@@ -164,7 +164,7 @@ export default function GameGrid () {
             const cellScore = determineCellScore(rowIndex - 2, colIndex - 2);
 
             const extraCellClassNames = () => {
-              let extraClassnames = [
+              const extraClassnames = [
                 'hover:scale-105',
                 'cursor-pointer'
               ]
