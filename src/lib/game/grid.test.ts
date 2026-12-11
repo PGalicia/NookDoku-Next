@@ -96,13 +96,12 @@ describe('cell lookups', () => {
     expect(findCellByIndex(grid, 8)).toBeNull()
   })
 
-  it('count the villagers in a cell, -1 when the cell is missing', () => {
+  it('count the villagers in a cell, 0 when the cell is missing', () => {
     expect(cellVillagerCount(grid, 0, 0)).toBe(2)
-    expect(cellVillagerCount(grid, 2, 2)).toBe(-1)
+    expect(cellVillagerCount(grid, 2, 2)).toBe(0)
   })
 
-  // Known bug: `0 || -1`. Fixed in the bug-fix PR.
-  it.fails('count 0 for a cell nobody fits', () => {
+  it('count 0 for a cell nobody fits', () => {
     expect(cellVillagerCount(grid, 0, 1)).toBe(0)
   })
 })

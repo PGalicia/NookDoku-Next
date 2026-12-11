@@ -8,6 +8,9 @@ import { createSlice, PayloadAction, createSelector } from '@reduxjs/toolkit'
 import type { GridObjectType } from '@/types/GridObjectType';
 import type { SelectedAnwerType } from '@/types/SelectedAnwerType';
 
+// Setup
+import { setupVillagerStore } from '@/redux/features/villagersSlice'
+
 // Game logic
 import { toCellIndex } from '@/lib/game/cellIndex'
 import { cellVillagerCount, findCellByIndex } from '@/lib/game/grid'
@@ -91,6 +94,14 @@ export const gridObject = createSlice({
     updateCurrentGameMaxScore: (state, score: PayloadAction<number>) => {
       state.currentGameMaxScore = score.payload
     }
+  },
+  extraReducers: (builder) => {
+    // The new grid arrives in the same action as the saved stats
+    builder.addCase(setupVillagerStore.fulfilled, (state, { payload }) => {
+      state.gridObject = payload.grid
+      state.selectedAnswers = payload.selectedAnswers
+      state.isGridSetup = true
+    })
   }
 })
 

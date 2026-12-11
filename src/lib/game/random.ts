@@ -6,13 +6,12 @@ export function randomElement<T>(items: readonly T[], rng: Rng = Math.random): T
   return items[Math.floor(rng() * items.length)]
 }
 
-/**
- * Return a shuffled copy.
- *
- * Note: a sort with a random comparator is not a uniform shuffle. It is kept
- * as-is here so this refactor does not change any generated grid; the fix is
- * a separate change.
- */
+/** Return a shuffled copy (Fisher–Yates: every order is equally likely). */
 export function shuffle<T>(items: readonly T[], rng: Rng = Math.random): T[] {
-  return [...items].sort(() => 0.5 - rng())
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
 }

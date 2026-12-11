@@ -28,9 +28,9 @@ describe('shuffle', () => {
     expect(shuffle([1, 2, 3, 4, 5, 6], seededRandom(3))).toEqual(shuffle([1, 2, 3, 4, 5, 6], seededRandom(3)))
   })
 
-  // Known bug: a random-comparator sort is not a uniform shuffle. With 3 items each
-  // item should land first about 1/3 of the time. Fixed in the bug-fix PR.
-  it.fails('puts each item first about equally often', () => {
+  // With 3 items each item should land first about 1/3 of the time.
+  // (The old random-comparator sort was off by about 4 percentage points.)
+  it('puts each item first about equally often', () => {
     const rng = seededRandom(99)
     const firsts: Record<string, number> = { a: 0, b: 0, c: 0 }
     const runs = 30000
@@ -40,5 +40,24 @@ describe('shuffle', () => {
     for (const count of Object.values(firsts)) {
       expect(Math.abs(count / runs - 1 / 3)).toBeLessThan(0.02)
     }
+  })
+
+  it('produces all 6 orders of 3 items about equally often', () => {
+    const rng = seededRandom(11)
+    const orders: Record<string, number> = {}
+    const runs = 60000
+    for (let i = 0; i < runs; i++) {
+      const key = shuffle(['a', 'b', 'c'], rng).join('')
+      orders[key] = (orders[key] ?? 0) + 1
+    }
+    expect(Object.keys(orders)).toHaveLength(6)
+    for (const count of Object.values(orders)) {
+      expect(Math.abs(count / runs - 1 / 6)).toBeLessThan(0.01)
+    }
+  })
+
+  it('handles empty and single-item lists', () => {
+    expect(shuffle([], Math.random)).toEqual([])
+    expect(shuffle(['only'], Math.random)).toEqual(['only'])
   })
 })

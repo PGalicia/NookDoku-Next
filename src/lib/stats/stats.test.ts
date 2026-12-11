@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createInitialStats,
   loadStats,
+  parseStats,
   reconcileStats,
   recordVillagerPick,
   saveStats,
@@ -70,10 +71,10 @@ describe('loadStats', () => {
     expect(loadStats(storage, villagers)).toEqual(saved)
   })
 
-  // Known bugs, fixed in the bug-fix PR.
-  it.fails('recovers from corrupt saved stats', () => {
+  it('starts over (and saves) when the saved stats are corrupt', () => {
     const storage = memoryStorage({ [LOCAL_STORAGE_KEY]: '{not json' })
     expect(loadStats(storage, villagers)).toEqual(createInitialStats(villagers))
+    expect(JSON.parse(storage.data[LOCAL_STORAGE_KEY])).toEqual(createInitialStats(villagers))
   })
 
   it('adds villagers missing from older saves', () => {
@@ -198,5 +199,26 @@ describe('reconcileStats', () => {
     const current = [{ id: 'wiki:Lulu', name: 'Lulu' }]
     const once = reconcileStats(stats({ villagers: [{ id: '', name: 'Lulu', count: 3 }] }), current)
     expect(reconcileStats(once, current)).toEqual(once)
+  })
+})
+
+describe('parseStats', () => {
+  it('reads valid stats', () => {
+    expect(parseStats(JSON.stringify(stats()))).toEqual(stats())
+  })
+
+  it.each([
+    ['nothing saved', null],
+    ['empty string', ''],
+    ['not JSON', '{not json'],
+    ['JSON null', 'null'],
+    ['a number', '42'],
+    ['missing villagers', JSON.stringify({ highScore: 0, gamesFinished: 0, gamesPlayed: 0 })],
+    ['a negative count', JSON.stringify(stats({ gamesPlayed: -1 }))],
+    ['a string count', JSON.stringify(stats({ highScore: '10' as unknown as number }))],
+    ['a malformed villager entry', JSON.stringify(stats({ villagers: [{ id: 'a', name: 'Ace' } as never] }))],
+    ['a null villager entry', JSON.stringify(stats({ villagers: [null as never] }))],
+  ])('rejects %s', (_, raw) => {
+    expect(parseStats(raw)).toBeNull()
   })
 })
