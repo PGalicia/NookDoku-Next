@@ -102,7 +102,7 @@ export const villagers = createSlice({
     }
   },
   extraReducers: (builder) => {
-    builder.addCase(setupVillagerStore.fulfilled, (state, newState: PayloadAction<any>) => {
+    builder.addCase(setupVillagerStore.fulfilled, (state, newState) => {
       return {
         ...state,
         ...newState.payload
