@@ -2,6 +2,9 @@
 /**
  * Imports
  */
+// Redux hooks
+import { useAppDispatch } from '@/redux/hooks'
+
 // React
 import Image from 'next/image'
 
@@ -9,14 +12,10 @@ import Image from 'next/image'
 import ModalDefault from '@/components/ModalDefault';
 
 // Redux
-import { useDispatch } from 'react-redux';
 import { closeHowToPlayModal } from '@/redux/features/modalSlice';
 
-// Types
-import type { AppDispatch } from '@/redux/store';
-
 export default function ModalHowToPlay () {
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useAppDispatch();
 
   function onCloseClick () {
     dispatch(closeHowToPlayModal());

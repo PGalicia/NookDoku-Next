@@ -1,28 +1,15 @@
-import { configureStore } from '@reduxjs/toolkit'
-
-import villagersReducer, { setupVillagerStore } from '@/redux/features/villagersSlice'
-import gridObjectReducer from '@/redux/features/gridObjectSlice'
-import modalReducer from '@/redux/features/modalSlice'
+import { makeStore } from '@/redux/store'
+import { setupVillagerStore } from '@/redux/features/villagersSlice'
 import villagerData from '@/constants/villagers.json'
 import { GRID_CATEGORIES } from '@/constants/GridSettings'
 import { withStableIds } from '@/lib/game/villagers'
 
 import type { GridObjectType } from '@/types/GridObjectType'
+import type { SelectedAnwerType } from '@/types/SelectedAnwerType'
 import type { GameStatsType, VillagerType } from '@/types/VillagerType'
 
-/**
- * A fresh store with the same reducers as `@/redux/store`, so tests never
- * share state through the app's module-level singleton.
- */
-export function makeTestStore() {
-  return configureStore({
-    reducer: {
-      villagersReducer,
-      gridObjectReducer,
-      modalReducer,
-    },
-  })
-}
+/** A fresh app store (same reducers and listeners as the app) for each test. */
+export const makeTestStore = makeStore
 
 export type TestStore = ReturnType<typeof makeTestStore>
 
@@ -69,11 +56,19 @@ export function seededRandom(seed: number) {
   }
 }
 
-/** Load every villager and zeroed stats into the store, as a finished setup would. */
-export function loadVillagers(store: TestStore, gameStats: Partial<GameStatsType> = {}) {
-  store.dispatch(setupVillagerStore.fulfilled({
+export type SetupOptions = {
+  grid?: GridObjectType[]
+  gameStats?: Partial<GameStatsType>
+  selectedAnswers?: SelectedAnwerType[]
+}
+
+/**
+ * The action a finished setup dispatches: every villager, zeroed stats (with any
+ * overrides) and the given grid. Lets tests start from a known game.
+ */
+export function setupDone({ grid = [], gameStats = {}, selectedAnswers = [] }: SetupOptions = {}) {
+  return setupVillagerStore.fulfilled({
     allVillagersData: allVillagers,
-    gridCategories: { species: [], personality: [], gender: [], game: [] },
     gameStats: {
       highScore: 0,
       gamesFinished: 0,
@@ -81,7 +76,12 @@ export function loadVillagers(store: TestStore, gameStats: Partial<GameStatsType
       villagers: allVillagers.map(({ id, name }) => ({ id, name, count: 0 })),
       ...gameStats,
     },
-    grid: [],
-    selectedAnswers: [],
-  }, 'test'))
+    grid,
+    selectedAnswers,
+  }, 'test')
+}
+
+/** Put the store in the state a finished setup leaves it in. */
+export function loadVillagers(store: TestStore, options: SetupOptions = {}) {
+  store.dispatch(setupDone(options))
 }

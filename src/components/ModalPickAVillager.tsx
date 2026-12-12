@@ -1,11 +1,12 @@
 /**
  * Imports
  */
+// Redux hooks
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+
 // Redux
-import { useDispatch, useSelector } from 'react-redux'
-import { AppDispatch } from '@/redux/store'
 import {
-  getGridObjectBasedOnCellIndex,
+  selectSelectedCell,
   updateSelectedCell,
   showCellHintImagesOnCurrentSelectedCell,
   decreaseScoreOnCurrentSelectedCell,
@@ -15,7 +16,6 @@ import { closePickAVillagerModal } from '@/redux/features/modalSlice'
 
 // Types
 import type { GridObjectType } from '@/types/GridObjectType'
-import type { RootState } from '@/redux/store'
 
 // Components
 import Image from 'next/image'
@@ -35,15 +35,14 @@ export default function ModalPickAVillager () {
   /**
    * Redux
    */
-  const gridObject = useSelector((state: RootState) => state.gridObjectReducer.gridObject)
-  const currentlySelectedCell = useSelector((state: RootState) => state.gridObjectReducer.currentlySelectedCell)
-  const dispatch = useDispatch<AppDispatch>()
+  const selectedCell = useAppSelector(selectSelectedCell)
+  const dispatch = useAppDispatch()
 
   /**
    * Methods
    */
   function getCurrentlySelectedCellGridObject() {
-    return getGridObjectBasedOnCellIndex(currentlySelectedCell)(gridObject) as GridObjectType
+    return selectedCell as GridObjectType
   }
 
   // Determine if the villager image hint button is disabled or not

@@ -2,18 +2,17 @@
 /**
  * Imports
  */
+// Redux hooks
+import { useAppDispatch } from '@/redux/hooks'
+
 // Redux
 import { openHowToPlayModal } from '@/redux/features/modalSlice';
 
 // Components
 import LinkDefault from '@/components/LinkDefault';
-import { useDispatch } from 'react-redux';
-
-// Types
-import type { AppDispatch } from '@/redux/store';
 
 export default function HeaderDefault () {
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useAppDispatch();
 
   return (
     <div className="flex flex-col text-white py-6 gap-2">

@@ -20,7 +20,7 @@ export default defineConfig({
       // Keep the game logic covered while it is refactored.
       thresholds: {
         'src/lib/**': { lines: 100, branches: 95 },
-        'src/redux/features/**': { lines: 95, branches: 95 },
+        'src/redux/**': { lines: 95, branches: 95 },
         'src/utilities/**': { lines: 100, branches: 100 },
       },
     },

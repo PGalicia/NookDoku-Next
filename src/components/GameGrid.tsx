@@ -2,18 +2,12 @@
 /**
  * Imports
  */
+// Redux hooks
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+
 // Redux
-import { useDispatch, useSelector } from 'react-redux'
-import {
-  getGridCellIndex,
-  getGridObjectBasedOnCellIndex,
-  getCurrentCellVillagerCount,
-  updateSelectedCell,
-  isGameComplete,
-  updateFillInGridStatus
-} from '@/redux/features/gridObjectSlice'
+import { updateSelectedCell } from '@/redux/features/gridObjectSlice'
 import { openPickAVillagerModal } from '@/redux/features/modalSlice'
-import { increaseGamesFinishedStat, updateTopScore } from '@/redux/features/villagersSlice'
 
 // Components
 import Image from 'next/image'
@@ -25,7 +19,6 @@ import styles from '@/styles/componentGameGrid.module.scss'
 // Types
 import type { GridObjectType } from '@/types/GridObjectType'
 import type { SelectedAnwerType } from '@/types/SelectedAnwerType'
-import type { RootState, AppDispatch } from '@/redux/store'
 
 // Constants
 import { GRID_SIZE } from '@/constants/GridSettings'
@@ -33,43 +26,25 @@ import { GRID_SIZE } from '@/constants/GridSettings'
 // Utilities
 import parsedCategory from '@/utilities/parsedCategory'
 import createArrayRange from '@/utilities/createArrayRange'
-import { useEffect } from 'react'
+
+// Game logic
+import { toCellIndex } from '@/lib/game/cellIndex'
+import { cellVillagerCount, findCellByIndex } from '@/lib/game/grid'
 
 export default function GameGrid () {
   /**
    * Redux
    */
-  const gridObject = useSelector((state: RootState) => state.gridObjectReducer.gridObject)
-  const isGridSetup = useSelector((state: RootState) => state.gridObjectReducer.isGridSetup)
-  const selectedAnswers = useSelector((state: RootState) => state.gridObjectReducer.selectedAnswers)
-  const currentPlayerScore = useSelector((state: RootState) => state.gridObjectReducer.currentPlayerScore)
-  const gameStats = useSelector((state: RootState) => state.villagersReducer.gameStats)
-  const dispatch = useDispatch<AppDispatch>()
+  const gridObject = useAppSelector((state) => state.grid.gridObject)
+  const isGridSetup = useAppSelector((state) => state.grid.isGridSetup)
+  const selectedAnswers = useAppSelector((state) => state.grid.selectedAnswers)
+  const dispatch = useAppDispatch()
 
   /**
    * Constants
    */
   const gridCategoryHeightClass = 'min-h-[24px]'
   const gridLoadingColor = 'bg-white'
-
-  /**
-   * Hooks
-   */
-  useEffect(
-    () => {
-      // Increase game stats when game is complete
-      if (gridObject.length > 0 && isGameComplete(gridObject)) {
-        dispatch(increaseGamesFinishedStat());
-        dispatch(updateFillInGridStatus(true));
-
-        // Update top score if it beats your old score
-        if (currentPlayerScore > gameStats.highScore) {
-          dispatch(updateTopScore(currentPlayerScore))
-        }
-      }
-    },
-    [gridObject]
-  )
 
   /**
    * Methods
@@ -90,35 +65,35 @@ export default function GameGrid () {
 
   // Determine the current score of a grid cell
   function determineCellScore (row: number, col: number) {
-    const targetIndex = getGridCellIndex(row, col)
-    const targetGridObject = getGridObjectBasedOnCellIndex(targetIndex)(gridObject)
+    const targetIndex = toCellIndex(row, col)
+    const targetGridObject = findCellByIndex(gridObject, targetIndex)
     return targetGridObject?.currentScore
   }
 
   // Determine the max score of a grid cell
   function determineCellMaxScore (row: number, col: number) {
-    const targetIndex = getGridCellIndex(row, col)
-    const targetGridObject = getGridObjectBasedOnCellIndex(targetIndex)(gridObject)
+    const targetIndex = toCellIndex(row, col)
+    const targetGridObject = findCellByIndex(gridObject, targetIndex)
     return targetGridObject?.maxScore || 0
   }
 
   // Determine the if the given cell is lock or not
   // Cell gets lock when user weren't able to answer it
   function isTargetCellLocked (row: number, col: number) {
-    const targetIndex = getGridCellIndex(row, col)
-    const targetGridObject = getGridObjectBasedOnCellIndex(targetIndex)(gridObject)
+    const targetIndex = toCellIndex(row, col)
+    const targetGridObject = findCellByIndex(gridObject, targetIndex)
     return targetGridObject?.isComplete
   }
 
   function onGridClick (rowIndex: number, colIndex: number) {
     // Grab the cell index based on the given row and index
-    const index = getGridCellIndex(rowIndex, colIndex)
+    const index = toCellIndex(rowIndex, colIndex)
 
     // If current cell is not lock AND the user hasn't answer that cell AND there is a valid answer for that cell...
     if (
       !isTargetCellLocked(rowIndex, colIndex) &&
       selectedAnswers.findIndex((obj: SelectedAnwerType) => obj.cellIndex === index) === -1 &&
-      getCurrentCellVillagerCount(rowIndex, colIndex)(gridObject) > 0
+      cellVillagerCount(gridObject, rowIndex, colIndex) > 0
     ) {
       // Mark the clicked cell as the currenly selected one
       dispatch(updateSelectedCell(index))
@@ -159,8 +134,8 @@ export default function GameGrid () {
               </div>
             )
           } else {
-            const villagerCount = getCurrentCellVillagerCount(rowIndex - 2, colIndex - 2)(gridObject);
-            const cellVillagerNameImage = findCellVillagerImage(getGridCellIndex(rowIndex - 2, colIndex - 2));
+            const villagerCount = cellVillagerCount(gridObject, rowIndex - 2, colIndex - 2);
+            const cellVillagerNameImage = findCellVillagerImage(toCellIndex(rowIndex - 2, colIndex - 2));
             const cellScore = determineCellScore(rowIndex - 2, colIndex - 2);
 
             const extraCellClassNames = () => {
