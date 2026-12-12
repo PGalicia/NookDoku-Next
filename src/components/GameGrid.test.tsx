@@ -4,23 +4,23 @@ import { Provider } from 'react-redux'
 
 import GameGrid from '@/components/GameGrid'
 import {
-  addToSelectedAnswers,
-  markThatTheTargetGridObjectIsComplete,
-  updateSelectedCell,
-} from '@/redux/features/gridObjectSlice'
-import { setupVillagerStore } from '@/redux/features/villagersSlice'
+  addAnswer,
+  completeSelectedCell,
+  selectCell,
+} from '@/redux/features/gridSlice'
+import { setupGame } from '@/redux/features/villagersSlice'
 import { QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
 import { GRID_SIZE } from '@/constants/GridSettings'
 import { cell, loadVillagers, makeTestStore, seededRandom, villager, type TestStore } from '@/test/helpers'
 
-import type { GameStatsType } from '@/types/VillagerType'
-import type { GridObjectType } from '@/types/GridObjectType'
+import type { GameStats } from '@/types/villager'
+import type { GridCell } from '@/types/grid'
 
 const bob = villager('Bob')
 const bones = villager('Bones')
 
 /** A full 3x3 grid where only the listed cells (by index) are still open. */
-function gridWithOpenCells(open: Record<number, GridObjectType['villagers']>) {
+function gridWithOpenCells(open: Record<number, GridCell['villagers']>) {
   return Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, i) => {
     const row = Math.floor(i / GRID_SIZE)
     const col = i % GRID_SIZE
@@ -43,7 +43,7 @@ function renderGrid(store: TestStore) {
   return { cellAt }
 }
 
-function storeWith(grid: GridObjectType[], gameStats: Partial<GameStatsType> = {}) {
+function storeWith(grid: GridCell[], gameStats: Partial<GameStats> = {}) {
   const store = makeTestStore()
   loadVillagers(store, { grid, gameStats })
   return store
@@ -51,8 +51,8 @@ function storeWith(grid: GridObjectType[], gameStats: Partial<GameStatsType> = {
 
 function answer(store: TestStore, index: number) {
   act(() => {
-    store.dispatch(updateSelectedCell(index))
-    store.dispatch(markThatTheTargetGridObjectIsComplete())
+    store.dispatch(selectCell(index))
+    store.dispatch(completeSelectedCell())
   })
 }
 
@@ -63,7 +63,7 @@ describe('GameGrid cell clicks', () => {
 
     fireEvent.click(cellAt(4))
 
-    expect(store.getState().grid.currentlySelectedCell).toBe(4)
+    expect(store.getState().grid.selectedCellIndex).toBe(4)
     expect(store.getState().modal.isPickAVillagerModalActive).toBe(true)
   })
 
@@ -78,9 +78,9 @@ describe('GameGrid cell clicks', () => {
 
   it('ignores cells that are already answered or locked', () => {
     const store = storeWith(gridWithOpenCells({ 0: [bob], 1: [bones], 2: [bob, bones] }))
-    store.dispatch(addToSelectedAnswers({ cellIndex: 0, villager: bob }))
-    store.dispatch(updateSelectedCell(1))
-    store.dispatch(markThatTheTargetGridObjectIsComplete())
+    store.dispatch(addAnswer({ cellIndex: 0, villager: bob }))
+    store.dispatch(selectCell(1))
+    store.dispatch(completeSelectedCell())
     const { cellAt } = renderGrid(store)
 
     fireEvent.click(cellAt(0))
@@ -98,7 +98,7 @@ describe('GameGrid game over', () => {
     renderGrid(store)
     answer(store, 0)
 
-    expect(store.getState().grid.isGridFilledIn).toBe(false)
+    expect(store.getState().grid.isGameOver).toBe(false)
     expect(store.getState().villagers.gameStats.gamesFinished).toBe(0)
   })
 
@@ -107,7 +107,7 @@ describe('GameGrid game over', () => {
     renderGrid(store)
     answer(store, 0)
 
-    expect(store.getState().grid.isGridFilledIn).toBe(true)
+    expect(store.getState().grid.isGameOver).toBe(true)
     expect(store.getState().villagers.gameStats).toMatchObject({ gamesFinished: 1, highScore: 60 })
   })
 
@@ -130,7 +130,7 @@ describe('GameGrid game over', () => {
     renderGrid(store)
 
     await act(async () => {
-      await store.dispatch(setupVillagerStore())
+      await store.dispatch(setupGame())
     })
 
     const saved = JSON.parse(localStorage.getItem('nookdoku_stats')!)
@@ -143,7 +143,7 @@ describe('GameGrid game over', () => {
     vi.spyOn(Math, 'random').mockImplementation(seededRandom(1))
     window.history.replaceState({}, '', `/?${QUERY_PARAM_FILL_IN_GRID}`)
     const store = makeTestStore()
-    await store.dispatch(setupVillagerStore())
+    await store.dispatch(setupGame())
     renderGrid(store)
 
     expect(store.getState().villagers.gameStats).toMatchObject({ gamesPlayed: 1, gamesFinished: 1 })

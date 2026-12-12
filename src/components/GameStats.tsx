@@ -51,14 +51,14 @@ function Counter ({ count = 0, maxChar }: CountProps) {
 
 export default function GameStats () {
   const gameStats = useAppSelector((state) => state.villagers.gameStats)
-  const allVillagersData = useAppSelector((state) => state.villagers.allVillagersData);
+  const allVillagers = useAppSelector((state) => state.villagers.allVillagers);
 
   /**
    * Methods
    */
   // Grab the villager image based on the given villager id
   function grabVillagerImage (id: string) {
-    return allVillagersData
+    return allVillagers
       .find(villager => villager.id === id)
       ?.image_url || ''
   }

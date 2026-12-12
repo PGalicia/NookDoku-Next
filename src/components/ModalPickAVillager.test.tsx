@@ -3,23 +3,23 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 
 import ModalPickAVillager from '@/components/ModalPickAVillager'
-import { updateSelectedCell } from '@/redux/features/gridObjectSlice'
+import { selectCell } from '@/redux/features/gridSlice'
 import { openPickAVillagerModal } from '@/redux/features/modalSlice'
 import { cell, loadVillagers, makeTestStore, villager } from '@/test/helpers'
 
-import type { GridObjectType } from '@/types/GridObjectType'
+import type { GridCell } from '@/types/grid'
 
-function renderModal(target: GridObjectType) {
+function renderModal(target: GridCell) {
   const store = makeTestStore()
   loadVillagers(store, { grid: [target] })
-  store.dispatch(updateSelectedCell(0))
+  store.dispatch(selectCell(0))
   store.dispatch(openPickAVillagerModal())
   render(
     <Provider store={store}>
       <ModalPickAVillager />
     </Provider>,
   )
-  return { store, current: () => store.getState().grid.gridObject[0] }
+  return { store, current: () => store.getState().grid.cells[0] }
 }
 
 const imagesButton = () => screen.getByRole('button', { name: 'Show possible villagers' }) as HTMLButtonElement
@@ -74,7 +74,7 @@ describe('ModalPickAVillager', () => {
     const { store } = renderModal(cell({ villagers: [bob] }))
     fireEvent.click(screen.getByText('x'))
 
-    expect(store.getState().grid.currentlySelectedCell).toBe(-1)
+    expect(store.getState().grid.selectedCellIndex).toBe(-1)
     expect(store.getState().modal.isPickAVillagerModalActive).toBe(false)
   })
 })

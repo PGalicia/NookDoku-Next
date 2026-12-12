@@ -1,4 +1,4 @@
-import type { VillagerType } from '@/types/VillagerType'
+import type { Villager } from '@/types/villager'
 
 /**
  * Prefix for ids built from the Nookipedia URL. Villagers from the older games
@@ -7,12 +7,12 @@ import type { VillagerType } from '@/types/VillagerType'
 export const DERIVED_ID_PREFIX = 'wiki:'
 
 /** Give every villager a unique, stable id: its own, or one built from its Nookipedia URL. */
-export function withStableIds(villagers: readonly VillagerType[]): VillagerType[] {
+export function withStableIds(villagers: readonly Villager[]): Villager[] {
   return villagers.map((villager) => (villager.id ? villager : { ...villager, id: derivedId(villager) }))
 }
 
 /** True for villagers whose id was built here because the data had none. */
-export function hasDerivedId(villager: Pick<VillagerType, 'id'>): boolean {
+export function hasDerivedId(villager: Pick<Villager, 'id'>): boolean {
   return villager.id.startsWith(DERIVED_ID_PREFIX)
 }
 
@@ -21,7 +21,7 @@ export function hasDerivedId(villager: Pick<VillagerType, 'id'>): boolean {
  * `Carmen_(mouse)` and `Carmen%20%28mouse%29`, so decode and use underscores for
  * spaces; the id must not change between data refreshes or saved stats lose it.
  */
-function derivedId(villager: VillagerType): string {
+function derivedId(villager: Villager): string {
   const page = villager.url.split('/wiki/')[1] ?? villager.url
   return DERIVED_ID_PREFIX + safeDecode(page).replace(/ /g, '_')
 }

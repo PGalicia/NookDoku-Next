@@ -1,9 +1,9 @@
-import { GRID_CATEGORIES } from '@/constants/GridSettings'
+import { GRID_CATEGORIES, type GridCategory } from '@/constants/GridSettings'
 
-import type { CategoryType } from '@/types/CategoryType'
-import type { VillagerType } from '@/types/VillagerType'
+import type { Category } from '@/types/grid'
+import type { Villager } from '@/types/villager'
 
-export type GridCategories = Record<GRID_CATEGORIES, CategoryType[]>
+export type GridCategories = Record<GridCategory, Category[]>
 
 /** Games never used as a row category (too few villagers, or not a main-series game). */
 export const EXCLUDED_GAMES: readonly string[] = ['WA', 'DNM', 'E_PLUS', 'FILM']
@@ -12,9 +12,9 @@ export const EXCLUDED_GAMES: readonly string[] = ['WA', 'DNM', 'E_PLUS', 'FILM']
  * Every category value found in the villager data, in first-seen order.
  * Values are lowercase; game codes keep their data spelling (e.g. 'NH') before lowercasing.
  */
-export function buildGridCategories(villagers: readonly VillagerType[]): GridCategories {
-  const species: CategoryType[] = []
-  const personality: CategoryType[] = []
+export function buildGridCategories(villagers: readonly Villager[]): GridCategories {
+  const species: Category[] = []
+  const personality: Category[] = []
   const games: string[] = []
 
   for (const villager of villagers) {
@@ -40,15 +40,15 @@ export function buildGridCategories(villagers: readonly VillagerType[]): GridCat
 }
 
 /** Whether a villager fits a row or column category. */
-export function villagerMatchesCategory(villager: VillagerType, category: CategoryType): boolean {
+export function villagerMatchesCategory(villager: Villager, category: Category): boolean {
   if (category.type === GRID_CATEGORIES.game) {
     return villager.appearances.includes(category.value.toUpperCase())
   }
-  const field = category.type as 'species' | 'personality' | 'gender'
-  return villager[field].toLowerCase() === category.value.toLowerCase()
+  // Not a game, so the type names a villager field: species, personality or gender
+  return villager[category.type].toLowerCase() === category.value.toLowerCase()
 }
 
-function addUnique(list: CategoryType[], type: GRID_CATEGORIES, rawValue: string) {
+function addUnique(list: Category[], type: GridCategory, rawValue: string) {
   const value = rawValue.toLowerCase()
   if (!list.some((category) => category.value === value)) {
     list.push({ type, value })

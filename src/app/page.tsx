@@ -8,7 +8,7 @@ import React, { useEffect } from 'react'
 
 // Redux
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { setupVillagerStore } from '@/redux/features/villagersSlice'
+import { setupGame } from '@/redux/features/villagersSlice'
 
 // Components
 import GameStats from '@/components/GameStats'
@@ -21,9 +21,9 @@ export default function Home() {
   /**
    * Redux
    */
-  const isGridSetup = useAppSelector((state) => state.grid.isGridSetup);
-  const isGridFilledIn = useAppSelector((state) => state.grid.isGridFilledIn);
-  const currentPlayerScore = useAppSelector((state) => state.grid.currentPlayerScore);
+  const isReady = useAppSelector((state) => state.grid.isReady);
+  const isGameOver = useAppSelector((state) => state.grid.isGameOver);
+  const score = useAppSelector((state) => state.grid.score);
   const isPickAVillagerModalActive = useAppSelector((state) => state.modal.isPickAVillagerModalActive);
   const isHowToPlayModalActive = useAppSelector((state) => state.modal.isHowToPlayModalActive);
   const dispatch = useAppDispatch();
@@ -33,7 +33,7 @@ export default function Home() {
    */
   useEffect(
     () => {
-      dispatch(setupVillagerStore());
+      dispatch(setupGame());
     },
     [dispatch]
   );
@@ -65,14 +65,14 @@ export default function Home() {
         <GameGrid />
       </div>
 
-      {!isGridSetup &&
+      {!isReady &&
         <div className="text-sm text-center mt-4 font-mono uppercase text-white">Setting up Game</div>
       }
 
-      {isGridFilledIn &&
+      {isGameOver &&
         <div className="mb-8 flex flex-col gap-2">
           <div className="font-mono text-white text-xl font-bold uppercase text-center">
-            Final score: {currentPlayerScore}
+            Final score: {score}
           </div>
           <div className="font-mono text-white text-[10px] italic uppercase text-center px-4">
             Checkout your stats below or refresh the page to play again!
@@ -81,13 +81,13 @@ export default function Home() {
       }
 
       {/* Current player score */}
-      {isGridSetup && !isGridFilledIn &&
+      {isReady && !isGameOver &&
         <div className="font-mono text-white font-bold uppercase mb-8 text-center">
-          <span className="text-sm">Score:</span> {currentPlayerScore}
+          <span className="text-sm">Score:</span> {score}
         </div>
       }
 
-      {isGridSetup &&
+      {isReady &&
         <div className="flex flex-col gap-2 items-center mt-4 mb-8 mx-4 w-100">
           {/* Reset button */}
           <ButtonDefault
@@ -104,7 +104,7 @@ export default function Home() {
       }
 
       {/* Villager stats */}
-      {isGridSetup && 
+      {isReady && 
         <GameStats />
       }
 

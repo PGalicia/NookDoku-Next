@@ -1,4 +1,4 @@
-import type { GridObjectType } from '@/types/GridObjectType'
+import type { GridCell } from '@/types/grid'
 
 /** Chances a cell starts with when it has at least one valid villager. */
 export const CHANCES_PER_CELL = 3
@@ -13,7 +13,7 @@ export function initialChances(validVillagerCount: number): number {
 }
 
 /** Points earned for completing a cell with its remaining chances. */
-export function cellPoints(cell: Pick<GridObjectType, 'currentScore' | 'villagers'>): number {
+export function cellPoints(cell: Pick<GridCell, 'currentScore' | 'villagers'>): number {
   const perChance = cell.villagers.length === 1 ? SINGLE_VILLAGER_POINTS_PER_CHANCE : POINTS_PER_CHANCE
   return cell.currentScore * perChance
 }
@@ -30,6 +30,6 @@ export function canAffordHint(currentScore: number): boolean {
 }
 
 /** True when every cell is answered or locked. An empty grid counts as complete. */
-export function isGameComplete(grid: readonly Pick<GridObjectType, 'isComplete'>[]): boolean {
+export function isGameComplete(grid: readonly Pick<GridCell, 'isComplete'>[]): boolean {
   return grid.every(({ isComplete }) => isComplete)
 }

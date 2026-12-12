@@ -1,7 +1,7 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 
 import villagers from '@/redux/features/villagersSlice'
-import grid from '@/redux/features/gridObjectSlice'
+import grid from '@/redux/features/gridSlice'
 import modal from '@/redux/features/modalSlice'
 import { listenerMiddleware } from '@/redux/listeners'
 

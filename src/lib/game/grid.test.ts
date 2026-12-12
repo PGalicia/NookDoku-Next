@@ -24,17 +24,17 @@ describe('generateGrid', () => {
     expect(grid.map(({ row, col }) => [row, col])).toEqual(
       Array.from({ length: 9 }, (_, i) => [Math.floor(i / 3), i % 3]),
     )
-    expect(new Set(grid.map((c) => c.category_row.value)).size).toBe(3)
-    expect(new Set(grid.map((c) => c.category_col.value)).size).toBe(3)
+    expect(new Set(grid.map((c) => c.rowCategory.value)).size).toBe(3)
+    expect(new Set(grid.map((c) => c.colCategory.value)).size).toBe(3)
 
     for (const c of grid) {
-      expect(c.category_row.type).toBe(c.row === 2 ? GRID_CATEGORIES.game : GRID_CATEGORIES.species)
-      expect(c.category_col.type).toBe(c.col === 2 ? GRID_CATEGORIES.gender : GRID_CATEGORIES.personality)
+      expect(c.rowCategory.type).toBe(c.row === 2 ? GRID_CATEGORIES.game : GRID_CATEGORIES.species)
+      expect(c.colCategory.type).toBe(c.col === 2 ? GRID_CATEGORIES.gender : GRID_CATEGORIES.personality)
       // Every row shares its category; every column shares its category.
-      expect(c.category_row).toEqual(grid[c.row * 3].category_row)
-      expect(c.category_col).toEqual(grid[c.col].category_col)
+      expect(c.rowCategory).toEqual(grid[c.row * 3].rowCategory)
+      expect(c.colCategory).toEqual(grid[c.col].colCategory)
 
-      const expected = allVillagers.filter((v) => villagerMatchesCategory(v, c.category_row) && villagerMatchesCategory(v, c.category_col))
+      const expected = allVillagers.filter((v) => villagerMatchesCategory(v, c.rowCategory) && villagerMatchesCategory(v, c.colCategory))
       expect(c.villagers.map((v) => v.id).sort()).toEqual(expected.map((v) => v.id).sort())
       expect(c.maxScore).toBe(expected.length > 0 ? 3 : 0)
       expect(c.currentScore).toBe(c.maxScore)
@@ -45,8 +45,8 @@ describe('generateGrid', () => {
   it('supports other grid sizes', () => {
     const { grid } = generateGrid(allVillagers, { rng: seededRandom(1), size: 2 })
     expect(grid).toHaveLength(4)
-    expect(grid[3].category_row.type).toBe(GRID_CATEGORIES.game)
-    expect(grid[3].category_col.type).toBe(GRID_CATEGORIES.gender)
+    expect(grid[3].rowCategory.type).toBe(GRID_CATEGORIES.game)
+    expect(grid[3].colCategory.type).toBe(GRID_CATEGORIES.gender)
   })
 
   it('marks every cell complete when prefilled', () => {

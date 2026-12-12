@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { hasDerivedId, withStableIds } from '@/lib/game/villagers'
-import villagerData from '@/constants/villagers.json'
+import { BUNDLED_VILLAGERS } from '@/constants/villagers'
 
-import type { VillagerType } from '@/types/VillagerType'
 
-const raw = villagerData as VillagerType[]
+const raw = BUNDLED_VILLAGERS
 
 describe('withStableIds', () => {
   const villagers = withStableIds(raw)
