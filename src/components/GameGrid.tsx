@@ -1,54 +1,28 @@
 'use client'
-/**
- * Imports
- */
-// Redux hooks
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-
-// Redux
-import { selectCell } from '@/redux/features/gridSlice'
-import { openPickAVillagerModal } from '@/redux/features/modalSlice'
-
-// Components
 import Image from 'next/image'
+
 import ScoreContainer from '@/components/ScoreContainer'
-
-// Styles
-import styles from '@/styles/componentGameGrid.module.scss'
-
-// Types
-import type { GridCell } from '@/types/grid'
-import type { Answer } from '@/types/grid'
-
-// Constants
 import { GRID_SIZE } from '@/constants/GridSettings'
-
-// Utilities
-import parsedCategory from '@/utilities/parsedCategory'
-import createArrayRange from '@/utilities/createArrayRange'
-
-// Game logic
 import { toCellIndex } from '@/lib/game/cellIndex'
 import { cellVillagerCount, findCellByIndex } from '@/lib/game/grid'
+import { selectCell } from '@/redux/features/gridSlice'
+import { openPickAVillagerModal } from '@/redux/features/modalSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import styles from '@/styles/componentGameGrid.module.scss'
+import createArrayRange from '@/utilities/createArrayRange'
+import parsedCategory from '@/utilities/parsedCategory'
+
+import type { GridCell, Answer } from '@/types/grid'
 
 export default function GameGrid () {
-  /**
-   * Redux
-   */
   const cells = useAppSelector((state) => state.grid.cells)
   const isReady = useAppSelector((state) => state.grid.isReady)
   const answers = useAppSelector((state) => state.grid.answers)
   const dispatch = useAppDispatch()
 
-  /**
-   * Constants
-   */
   const gridCategoryHeightClass = 'min-h-[24px]'
   const gridLoadingColor = 'bg-white'
 
-  /**
-   * Methods
-   */
   // Find the row/col category based on the given index
   function findRowOrColumnCategory (type: 'row'|'col', index: number): string | undefined {
     // Grab the row or column category based on the given index

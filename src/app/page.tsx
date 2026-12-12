@@ -1,26 +1,16 @@
 'use client'
 
-/**
- * Imports
- */
-// React
 import React, { useEffect } from 'react'
 
-// Redux
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { setupGame } from '@/redux/features/villagersSlice'
-
-// Components
-import GameStats from '@/components/GameStats'
-import ModalPickAVillager from '@/components/ModalPickAVillager'
-import GameGrid from '@/components/GameGrid'
-import ModalHowToPlay from '@/components/ModalHowToPlay'
 import ButtonDefault from '@/components/ButtonDefault'
+import GameGrid from '@/components/GameGrid'
+import GameStats from '@/components/GameStats'
+import ModalHowToPlay from '@/components/ModalHowToPlay'
+import ModalPickAVillager from '@/components/ModalPickAVillager'
+import { setupGame } from '@/redux/features/villagersSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 
 export default function Home() {
-  /**
-   * Redux
-   */
   const isReady = useAppSelector((state) => state.grid.isReady);
   const isGameOver = useAppSelector((state) => state.grid.isGameOver);
   const score = useAppSelector((state) => state.grid.score);
@@ -28,9 +18,6 @@ export default function Home() {
   const isHowToPlayModalActive = useAppSelector((state) => state.modal.isHowToPlayModalActive);
   const dispatch = useAppDispatch();
 
-  /**
-   * Hooks
-   */
   useEffect(
     () => {
       dispatch(setupGame());
@@ -51,9 +38,6 @@ export default function Home() {
     [isPickAVillagerModalActive, isHowToPlayModalActive]
   )
 
-  /**
-   * Methods
-   */
   function handleReload () {
     location.reload();
   }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { cellVillagerCount, findCell, findCellByIndex, generateGrid, prefilledAnswers } from '@/lib/game/grid'
-import { villagerMatchesCategory } from '@/lib/game/categories'
 import { GRID_CATEGORIES } from '@/constants/GridSettings'
+import { villagerMatchesCategory } from '@/lib/game/categories'
+import { cellVillagerCount, findCell, findCellByIndex, generateGrid, prefilledAnswers } from '@/lib/game/grid'
 import { allVillagers, cell, seededRandom, villager } from '@/test/helpers'
 
 describe('generateGrid', () => {

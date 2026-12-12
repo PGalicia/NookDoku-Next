@@ -1,11 +1,11 @@
+import { render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
 
 import Home from '@/app/page'
-import { ReduxProvider } from '@/redux/provider'
-import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import { QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
+import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
+import { ReduxProvider } from '@/redux/provider'
 import { seededRandom } from '@/test/helpers'
 
 // The app runs in React strict mode, which in development mounts components and runs

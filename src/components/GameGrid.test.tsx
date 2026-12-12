@@ -1,20 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import { describe, expect, it, vi } from 'vitest'
 
 import GameGrid from '@/components/GameGrid'
+import { QUERY_PARAM_FILL_IN_GRID, GRID_SIZE } from '@/constants/GridSettings'
 import {
   addAnswer,
   completeSelectedCell,
   selectCell,
 } from '@/redux/features/gridSlice'
 import { setupGame } from '@/redux/features/villagersSlice'
-import { QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
-import { GRID_SIZE } from '@/constants/GridSettings'
 import { cell, loadVillagers, makeTestStore, seededRandom, villager, type TestStore } from '@/test/helpers'
 
-import type { GameStats } from '@/types/villager'
 import type { GridCell } from '@/types/grid'
+import type { GameStats } from '@/types/villager'
 
 const bob = villager('Bob')
 const bones = villager('Bones')

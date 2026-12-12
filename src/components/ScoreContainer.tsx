@@ -1,7 +1,3 @@
-/**
- * Imports
- */
-// Utilities
 import createArrayRange from '@/utilities/createArrayRange'
 
 interface ScoreContainerProps {
@@ -11,15 +7,9 @@ interface ScoreContainerProps {
 }
 
 export default function ScoreContainer({ maxScore, currentScore, onlyOne = false }: ScoreContainerProps) {
-  /**
-   * Variables
-   */
   // Will determine which border color to use based on onlyOne param
   const borderColor = onlyOne ? 'border-secondary' : 'border-white';
 
-  /**
-   * Methods
-   */
   function extraScoreClassNames (index: number, cellScore: number) {
     if (index >= cellScore) {
       return 'bg-red-500'

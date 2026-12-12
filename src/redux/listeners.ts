@@ -1,14 +1,14 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
 
+import { isGameComplete } from '@/lib/game/scoring'
+import { saveStats } from '@/lib/stats/stats'
+import { finishGame } from '@/redux/features/gridSlice'
 import {
   countGameFinished,
   countGamePlayed,
   recordPick,
   setTopScore,
 } from '@/redux/features/villagersSlice'
-import { finishGame } from '@/redux/features/gridSlice'
-import { isGameComplete } from '@/lib/game/scoring'
-import { saveStats } from '@/lib/stats/stats'
 
 import type { AppDispatch, RootState } from '@/redux/store'
 

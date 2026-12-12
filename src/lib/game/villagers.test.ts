@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasDerivedId, withStableIds } from '@/lib/game/villagers'
 import { BUNDLED_VILLAGERS } from '@/constants/villagers'
-
+import { hasDerivedId, withStableIds } from '@/lib/game/villagers'
 
 const raw = BUNDLED_VILLAGERS
 

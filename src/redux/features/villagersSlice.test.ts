@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { GRID_CATEGORIES, GRID_SIZE, QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
+import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import reducer, {
   countGameFinished,
   countGamePlayed,
@@ -7,12 +9,10 @@ import reducer, {
   setupGame,
   setTopScore,
 } from '@/redux/features/villagersSlice'
-import { GRID_CATEGORIES, GRID_SIZE, QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
-import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import { allVillagers, makeTestStore, seededRandom } from '@/test/helpers'
 
-import type { GameStats } from '@/types/villager'
 import type { GridCell } from '@/types/grid'
+import type { GameStats } from '@/types/villager'
 
 type VillagersState = ReturnType<typeof reducer>
 

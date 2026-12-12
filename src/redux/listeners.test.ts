@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
+import { completeSelectedCell, selectCell } from '@/redux/features/gridSlice'
 import {
   countGameFinished,
   countGamePlayed,
   recordPick,
   setTopScore,
 } from '@/redux/features/villagersSlice'
-import { completeSelectedCell, selectCell } from '@/redux/features/gridSlice'
-import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import { cell, loadVillagers, makeTestStore, villager, type TestStore } from '@/test/helpers'
 
 import type { GameStats } from '@/types/villager'

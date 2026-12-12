@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import {
   createInitialStats,
   loadStats,
@@ -10,7 +11,6 @@ import {
   sortVillagersByCount,
   type StatsStorage,
 } from '@/lib/stats/stats'
-import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 
 import type { GameStats } from '@/types/villager'
 

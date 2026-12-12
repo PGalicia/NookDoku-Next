@@ -1,7 +1,3 @@
-/**
- * Imports
- */
-// Styles
 import styles from '@/styles/componentModal.module.scss';
 
 interface ModalDefaultProps {

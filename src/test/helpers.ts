@@ -1,11 +1,10 @@
-import { makeStore } from '@/redux/store'
-import { setupGame } from '@/redux/features/villagersSlice'
-import { BUNDLED_VILLAGERS } from '@/constants/villagers'
 import { GRID_CATEGORIES } from '@/constants/GridSettings'
+import { BUNDLED_VILLAGERS } from '@/constants/villagers'
 import { withStableIds } from '@/lib/game/villagers'
+import { setupGame } from '@/redux/features/villagersSlice'
+import { makeStore } from '@/redux/store'
 
-import type { GridCell } from '@/types/grid'
-import type { Answer } from '@/types/grid'
+import type { GridCell, Answer } from '@/types/grid'
 import type { GameStats, Villager } from '@/types/villager'
 
 /** A fresh app store (same reducers and listeners as the app) for each test. */
