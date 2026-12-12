@@ -1,10 +1,11 @@
-/**
- * Imports
- */
-// Redux hooks
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import Image from 'next/image'
 
-// Redux
+import AutocompleteDefault from '@/components/AutocompleteDefault'
+import ButtonDefault from '@/components/ButtonDefault'
+import ModalDefault from '@/components/ModalDefault'
+import ScoreContainer from '@/components/ScoreContainer'
+import { canAffordHint } from '@/lib/game/scoring'
+import { maskName } from '@/lib/game/search'
 import {
   selectSelectedCell,
   selectCell,
@@ -13,25 +14,10 @@ import {
   showNameHint
 } from '@/redux/features/gridSlice'
 import { closePickAVillagerModal } from '@/redux/features/modalSlice'
-
-// Components
-import Image from 'next/image'
-import AutocompleteDefault from '@/components/AutocompleteDefault'
-import ScoreContainer from '@/components/ScoreContainer'
-import ButtonDefault from '@/components/ButtonDefault'
-import ModalDefault from '@/components/ModalDefault'
-
-// Utilities
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import parsedCategory from '@/utilities/parsedCategory'
 
-// Game logic
-import { maskName } from '@/lib/game/search'
-import { canAffordHint } from '@/lib/game/scoring'
-
 export default function ModalPickAVillager () {
-  /**
-   * Redux
-   */
   const cell = useAppSelector(selectSelectedCell)
   const dispatch = useAppDispatch()
 
@@ -45,9 +31,6 @@ export default function ModalPickAVillager () {
   const isImageHintShowing = cell.isShowingHintImages
   const isNameHintShowing = cell.isShowingHintName
 
-  /**
-   * Events
-   */
   // Determines what happens when user closes the modal
   function onCloseClick () {
     // Reset selected cell

@@ -1,18 +1,10 @@
 'use client'
-/**
- * Imports
- */
-// Redux hooks
-import { useAppDispatch } from '@/redux/hooks'
 
-// React
 import Image from 'next/image'
 
-// Componets
 import ModalDefault from '@/components/ModalDefault';
-
-// Redux
 import { closeHowToPlayModal } from '@/redux/features/modalSlice';
+import { useAppDispatch } from '@/redux/hooks'
 
 export default function ModalHowToPlay () {
   const dispatch = useAppDispatch();

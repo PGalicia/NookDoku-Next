@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import { describe, expect, it } from 'vitest'
 
 import AutocompleteDefault from '@/components/AutocompleteDefault'
 import { selectCell } from '@/redux/features/gridSlice'

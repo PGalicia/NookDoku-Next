@@ -1,6 +1,3 @@
-/**
- * Props typing
- */
 interface ButtonDefaultProps {
   buttonText: string;
   onClick: () => void;

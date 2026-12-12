@@ -19,7 +19,7 @@ Use the Node version in `.nvmrc` (`nvm use`), then `npm ci`.
 | `npm test` | Run the unit tests once (`npm run test:watch` to re-run on save) |
 | `npm run test:coverage` | Run the tests with a coverage report; fails if game-logic coverage drops |
 | `npm run typecheck` | Type-check the project, tests included |
-| `npm run lint` | Lint |
+| `npm run lint` | Lint (`npm run lint -- --fix` also sorts and groups imports) |
 | `npm run build` | Production build |
 | `npm run data:villagers` | Refresh `src/constants/villagers.json` from the Nookipedia API |
 

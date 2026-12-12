@@ -1,5 +1,4 @@
 import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
-
 import { hasDerivedId } from '@/lib/game/villagers'
 
 import type { GameStats, VillagerStats, Villager } from '@/types/villager'

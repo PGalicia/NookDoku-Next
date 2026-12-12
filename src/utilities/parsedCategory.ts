@@ -1,10 +1,4 @@
-/**
- * Imports
- */
-// Constants
 import { CATEGORY_MAPPING } from '@/constants/CategoryMapping'
-
-// Utilities
 import capitalizeLetter from '@/utilities/capitalizeLetter'
 
 export const parsedCategory = (category: string): string => {

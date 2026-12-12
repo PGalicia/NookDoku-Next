@@ -1,18 +1,13 @@
-/**
- * Imports
- */
-import type { Metadata } from 'next'
+import { Analytics } from '@vercel/analytics/react'
 import { Inter } from 'next/font/google'
-import './globals.css'
 
-// Redux
+import HeaderDefault from '@/components/HeaderDefault'
 import { ReduxProvider } from '@/redux/provider'
 
-// Components
-import HeaderDefault from '@/components/HeaderDefault'
+import type { Metadata } from 'next'
 
-// Vercel
-import { Analytics } from '@vercel/analytics/react';
+// Global styles last, after next/font, so the font class keeps its place in the cascade
+import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
 

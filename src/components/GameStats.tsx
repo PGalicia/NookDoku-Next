@@ -1,15 +1,6 @@
-/**
- * Imports
- */
-// Redux hooks
-import { useAppSelector } from '@/redux/hooks'
-
-// Redux
-
-// Components
 import Image from 'next/image'
 
-// Styles
+import { useAppSelector } from '@/redux/hooks'
 import styles from '@/styles/componentGameStats.module.scss'
 
 interface CountProps {
@@ -53,9 +44,6 @@ export default function GameStats () {
   const gameStats = useAppSelector((state) => state.villagers.gameStats)
   const allVillagers = useAppSelector((state) => state.villagers.allVillagers);
 
-  /**
-   * Methods
-   */
   // Grab the villager image based on the given villager id
   function grabVillagerImage (id: string) {
     return allVillagers

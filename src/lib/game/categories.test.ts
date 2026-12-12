@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildGridCategories, EXCLUDED_GAMES, villagerMatchesCategory } from '@/lib/game/categories'
 import { GRID_CATEGORIES } from '@/constants/GridSettings'
+import { buildGridCategories, EXCLUDED_GAMES, villagerMatchesCategory } from '@/lib/game/categories'
 import { allVillagers, villager } from '@/test/helpers'
 
 describe('buildGridCategories', () => {

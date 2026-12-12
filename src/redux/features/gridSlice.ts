@@ -1,11 +1,10 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
-import { setupGame } from '@/redux/features/villagersSlice'
 import { findCellByIndex } from '@/lib/game/grid'
 import { cellPoints, loseChance } from '@/lib/game/scoring'
+import { setupGame } from '@/redux/features/villagersSlice'
 
-import type { GridCell } from '@/types/grid'
-import type { Answer } from '@/types/grid'
+import type { GridCell, Answer } from '@/types/grid'
 
 type GridState = {
   cells: GridCell[]

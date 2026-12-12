@@ -1,15 +1,7 @@
 'use client'
-/**
- * Imports
- */
-// Redux hooks
-import { useAppDispatch } from '@/redux/hooks'
-
-// Redux
-import { openHowToPlayModal } from '@/redux/features/modalSlice';
-
-// Components
 import LinkDefault from '@/components/LinkDefault';
+import { openHowToPlayModal } from '@/redux/features/modalSlice';
+import { useAppDispatch } from '@/redux/hooks'
 
 export default function HeaderDefault () {
   const dispatch = useAppDispatch();

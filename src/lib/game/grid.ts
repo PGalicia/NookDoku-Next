@@ -4,9 +4,7 @@ import { fromCellIndex, toCellIndex } from '@/lib/game/cellIndex'
 import { randomElement, shuffle, type Rng } from '@/lib/game/random'
 import { initialChances } from '@/lib/game/scoring'
 
-import type { Category } from '@/types/grid'
-import type { GridCell } from '@/types/grid'
-import type { Answer } from '@/types/grid'
+import type { Category, GridCell, Answer } from '@/types/grid'
 import type { Villager } from '@/types/villager'
 
 export type GenerateGridOptions = {

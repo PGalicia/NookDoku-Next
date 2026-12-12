@@ -1,10 +1,6 @@
-/**
- * Imports
- */
-// Redux hooks
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-// Redux
+import { resolveAnswer, searchVillagers, splitOnMatch } from '@/lib/game/search'
 import {
   selectSelectedCell,
   spendChance,
@@ -12,26 +8,15 @@ import {
   startGame,
   completeSelectedCell
 } from '@/redux/features/gridSlice'
-import { countGamePlayed, recordPick } from '@/redux/features/villagersSlice'
 import { closePickAVillagerModal } from '@/redux/features/modalSlice'
-
-// Game logic
-import { resolveAnswer, searchVillagers, splitOnMatch } from '@/lib/game/search'
-
-// React
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { countGamePlayed, recordPick } from '@/redux/features/villagersSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 
 export default function AutocompleteDefault() {
-  /**
-   * State
-   */
   const [inputText, setInputText] = useState('');
   const [chosenIndex, setChosenIndex] = useState(0);
   const inputField = useRef<HTMLInputElement | null>(null);
 
-  /**
-   * Redux
-   */
   const allVillagers = useAppSelector((state) => state.villagers.allVillagers)
   const targetCell = useAppSelector(selectSelectedCell)
   const hasGameStarted = useAppSelector((state) => state.grid.hasGameStarted)
@@ -46,9 +31,6 @@ export default function AutocompleteDefault() {
   )
   const suggestions = searchVillagers(allVillagers, inputText, usedVillagerIds)
 
-  /**
-   * Hooks
-   */
   useEffect(() => {
     // If the inputValue element exists, then focus on that input
     if (inputField.current) {
@@ -56,9 +38,6 @@ export default function AutocompleteDefault() {
     }
   }, [])
 
-  /**
-   * Actions
-   */
   // Update the chosen index based on where the user hovers to
   function onMouseEnter (index: number) {
     setChosenIndex(index)

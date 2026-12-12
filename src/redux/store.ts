@@ -1,8 +1,8 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 
-import villagers from '@/redux/features/villagersSlice'
 import grid from '@/redux/features/gridSlice'
 import modal from '@/redux/features/modalSlice'
+import villagers from '@/redux/features/villagersSlice'
 import { listenerMiddleware } from '@/redux/listeners'
 
 const rootReducer = combineReducers({ villagers, grid, modal })
