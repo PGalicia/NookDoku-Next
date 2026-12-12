@@ -15,15 +15,13 @@ import { increaseGamesPlayedStat, increaseVillagerStat } from '@/redux/features/
 import { closePickAVillagerModal } from '@/redux/features/modalSlice'
 
 // Types
-import type { VillagerType } from '@/types/VillagerType'
 import type { RootState } from '@/redux/store'
 
 // Game logic
-import { findVillagerBySuggestion, isValidAnswer, searchVillagerNames, splitOnMatch } from '@/lib/game/search'
+import { resolveAnswer, searchVillagers, splitOnMatch } from '@/lib/game/search'
 
 // React
-import { useEffect, useState } from 'react'
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 export default function AutocompleteDefault() {
   /**
@@ -40,7 +38,15 @@ export default function AutocompleteDefault() {
   const gridObject = useSelector((state: RootState) => state.gridObjectReducer.gridObject)
   const hasGameStarted = useSelector((state: RootState) => state.gridObjectReducer.hasGameStarted)
   const currentlySelectedCell = useSelector((state: RootState) => state.gridObjectReducer.currentlySelectedCell)
+  const selectedAnswers = useSelector((state: RootState) => state.gridObjectReducer.selectedAnswers)
   const dispatch = useDispatch<AppDispatch>()
+
+  // Each villager can be used once per grid, so used villagers are not suggested
+  const usedVillagerIds = useMemo(
+    () => new Set(selectedAnswers.map((answer) => answer.villager.id)),
+    [selectedAnswers]
+  )
+  const suggestions = searchVillagers(allVillagersData, inputText, usedVillagerIds)
 
   /**
    * Hooks
@@ -55,10 +61,6 @@ export default function AutocompleteDefault() {
   /**
    * Actions
    */
-  function resultList() {
-    return searchVillagerNames(allVillagersData, inputText)
-  }
-
   // Update the chosen index based on where the user hovers to
   function onMouseEnter (index: number) {
     setChosenIndex(index)
@@ -72,35 +74,29 @@ export default function AutocompleteDefault() {
 
   function onKeyPressEvent(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowUp') {
-      setChosenIndex(chosenIndex - 1)
+      setChosenIndex(Math.max(chosenIndex - 1, 0))
     } else if ((event.key === 'ArrowDown')) {
-      setChosenIndex(chosenIndex + 1)
+      setChosenIndex(Math.max(Math.min(chosenIndex + 1, suggestions.length - 1), 0))
     } else if ((event.key === 'Enter')) {
       onVillagerClick()
     }
   }
 
   // Determine what happens when users click on a villager
-  function onVillagerClick () {
-    // Grab the list of villagers
-    const suggestions = resultList() || []
-
-    // If there is no list, return
-    if (suggestions.length === 0) {
+  function onVillagerClick (index: number = chosenIndex) {
+    // Nothing to pick when there are no suggestions
+    const suggestion = suggestions[index]
+    if (!suggestion) {
       return
     }
 
-    
-    // Grab the target villager
-    const name = suggestions[chosenIndex]
-    const targetVillager = findVillagerBySuggestion(allVillagersData, name) as VillagerType
-
     // Grab the target gridObject
     const targetGridObject = getGridObjectBasedOnCellIndex(currentlySelectedCell)(gridObject)!
-    const validVillagers: VillagerType[] = targetGridObject?.villagers
 
-    // Check to see if targetVillager is in the target gridObject (ie user choose a correct answer)
-    if (isValidAnswer(validVillagers, targetVillager)) {
+    // The villager with this name who fits the cell, or null for a wrong answer
+    const targetVillager = resolveAnswer(suggestion, targetGridObject?.villagers)
+
+    if (targetVillager) {
       // Add the villager to 'selectedAnswers' list. This is to prevent user from accessing an already answered cell
       dispatch(addToSelectedAnswers({
         cellIndex: currentlySelectedCell,
@@ -108,7 +104,7 @@ export default function AutocompleteDefault() {
       }))
 
       // Increase the villager count
-      dispatch(increaseVillagerStat(targetVillager.name))
+      dispatch(increaseVillagerStat(targetVillager.id))
 
       // Perform actions needed to close the modal
       closeModalActions()
@@ -151,19 +147,19 @@ export default function AutocompleteDefault() {
 
       {/* Suggestion list */}
       <ul className="h-full rounded-lg bg-white text-black py-4 px-0 overflow-y-scroll list-none font-mono mx-4">
-        {resultList().map((suggestion, index) => (
+        {suggestions.map((suggestion, index) => (
           <li
-            key={`${suggestion}-${index}`}
+            key={suggestion.key}
             className={`rounded-lg cursor-pointer py-1 px-2 ${index === chosenIndex ? 'font-bold bg-black/10' : ''}`}
-            onClick={() => onVillagerClick()}
+            onClick={() => onVillagerClick(index)}
             onMouseEnter={() => onMouseEnter(index)}
           >
-            {splitOnMatch(suggestion, inputText).map((block, index) => (
+            {splitOnMatch(suggestion.label, inputText).map((part, partIndex) => (
               <span
-                key={`Suggestion: ${index}`}
-                className={block.toLowerCase() === inputText.toLowerCase() ? 'underline' : ''}
+                key={partIndex}
+                className={part.isMatch ? 'underline' : ''}
               >
-                {block}
+                {part.text}
               </span>
             ))}
           </li>

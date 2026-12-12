@@ -20,9 +20,7 @@ export default defineConfig({
       // Keep the game logic covered while it is refactored.
       thresholds: {
         'src/lib/**': { lines: 100, branches: 95 },
-        // Lower until the unused client-side API fetch (villagersSlice) and the unused
-        // updatePlayerScore/updateCurrentGameMaxScore reducers are removed; then raise to 95/90.
-        'src/redux/features/**': { lines: 85, branches: 80 },
+        'src/redux/features/**': { lines: 95, branches: 95 },
         'src/utilities/**': { lines: 100, branches: 100 },
       },
     },

@@ -12,7 +12,7 @@ describe('buildGridCategories', () => {
     expect(new Set(species).size).toBe(species.length)
     expect(species).toContain('cat')
     expect(categories.personality.map((c) => c.value)).toEqual(
-      expect.arrayContaining(['lazy', 'jock', 'cranky', 'smug', 'normal', 'peppy', 'snooty', 'big sister']),
+      expect.arrayContaining(['lazy', 'jock', 'cranky', 'smug', 'normal', 'peppy', 'snooty', 'sisterly']),
     )
     expect(categories.species.every((c) => c.type === GRID_CATEGORIES.species)).toBe(true)
   })
