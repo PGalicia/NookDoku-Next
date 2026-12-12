@@ -16,7 +16,20 @@ export function hasDerivedId(villager: Pick<VillagerType, 'id'>): boolean {
   return villager.id.startsWith(DERIVED_ID_PREFIX)
 }
 
+/**
+ * "wiki:" + the page name in wiki form. Nookipedia has written the same page as
+ * `Carmen_(mouse)` and `Carmen%20%28mouse%29`, so decode and use underscores for
+ * spaces; the id must not change between data refreshes or saved stats lose it.
+ */
 function derivedId(villager: VillagerType): string {
   const page = villager.url.split('/wiki/')[1] ?? villager.url
-  return DERIVED_ID_PREFIX + decodeURIComponent(page)
+  return DERIVED_ID_PREFIX + safeDecode(page).replace(/ /g, '_')
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
 }

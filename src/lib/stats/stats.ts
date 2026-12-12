@@ -23,19 +23,52 @@ export function sortVillagersByCount(villagers: readonly VillagerStatsType[]): V
 }
 
 /**
- * Read saved stats, creating and saving zeroed stats on first visit.
- * Saved stats are reconciled with the current villager list (see reconcileStats).
- *
- * Note: corrupt JSON still throws. Fixed separately.
+ * Read saved stats, reconciled with the current villager list (see reconcileStats).
+ * On first visit, or when the saved value is unreadable, start from zeroed stats and save them.
  */
 export function loadStats(storage: StatsStorage, villagers: readonly Pick<VillagerType, 'id' | 'name'>[]): GameStatsType {
-  const raw = storage.getItem(LOCAL_STORAGE_KEY)
-  if (!raw) {
+  const saved = parseStats(storage.getItem(LOCAL_STORAGE_KEY))
+  if (!saved) {
     const initial = createInitialStats(villagers)
     saveStats(storage, initial)
     return initial
   }
-  return reconcileStats(JSON.parse(raw) as GameStatsType, villagers)
+  return reconcileStats(saved, villagers)
+}
+
+/** Parse saved stats, or null when missing, not JSON, or not shaped like stats. */
+export function parseStats(raw: string | null): GameStatsType | null {
+  if (!raw) {
+    return null
+  }
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  return isGameStats(value) ? value : null
+}
+
+function isGameStats(value: unknown): value is GameStatsType {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const stats = value as Record<string, unknown>
+  return (
+    isCount(stats.highScore) &&
+    isCount(stats.gamesFinished) &&
+    isCount(stats.gamesPlayed) &&
+    Array.isArray(stats.villagers) &&
+    stats.villagers.every((entry) => {
+      const v = entry as Record<string, unknown> | null
+      return typeof v === 'object' && v !== null && typeof v.id === 'string' && typeof v.name === 'string' && isCount(v.count)
+    })
+  )
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
 /**

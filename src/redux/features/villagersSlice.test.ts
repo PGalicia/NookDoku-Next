@@ -205,16 +205,27 @@ describe('setupVillagerStore', () => {
       const target = gridObject[answer.cellIndex]
       expect(target.villagers[0]).toEqual(answer.villager)
     }
-    expect(stats).toMatchObject({ gamesFinished: 1, gamesPlayed: 1 })
+    // Setup counts it as played; GameGrid counts it as finished (see GameGrid tests)
+    expect(stats).toMatchObject({ gamesFinished: 0, gamesPlayed: 1 })
   })
 
-  // Known bug: corrupt saved stats make JSON.parse throw, so setup rejects and
-  // the grid never loads. Fixed in the bug-fix PR.
-  it.fails('still sets up the game when saved stats are corrupt', async () => {
+  it('still sets up the game when saved stats are corrupt', async () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, '{not json')
     const { store, result } = await setup()
     expect(result.meta.requestStatus).toBe('fulfilled')
     expect(store.getState().gridObjectReducer.isGridSetup).toBe(true)
+    expect(store.getState().villagersReducer.gameStats.gamesPlayed).toBe(0)
+  })
+
+  it('never calls the network, with or without an API key in the environment', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    vi.stubEnv('NOOKIPEDIA_API_KEY', 'test-key')
+    try {
+      await setup()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('adds villagers that are missing from older saved stats', async () => {
