@@ -4,10 +4,10 @@ import { fromCellIndex, toCellIndex } from '@/lib/game/cellIndex'
 import { randomElement, shuffle, type Rng } from '@/lib/game/random'
 import { initialChances } from '@/lib/game/scoring'
 
-import type { CategoryType } from '@/types/CategoryType'
-import type { GridObjectType } from '@/types/GridObjectType'
-import type { SelectedAnwerType } from '@/types/SelectedAnwerType'
-import type { VillagerType } from '@/types/VillagerType'
+import type { Category } from '@/types/grid'
+import type { GridCell } from '@/types/grid'
+import type { Answer } from '@/types/grid'
+import type { Villager } from '@/types/villager'
 
 export type GenerateGridOptions = {
   rng?: Rng
@@ -26,13 +26,13 @@ export type GenerateGridOptions = {
  * so their position does not give the answer away.
  */
 export function generateGrid(
-  villagers: readonly VillagerType[],
+  villagers: readonly Villager[],
   { rng = Math.random, size = GRID_SIZE, prefilled = false }: GenerateGridOptions = {},
-): { grid: GridObjectType[]; categories: GridCategories } {
+): { grid: GridCell[]; categories: GridCategories } {
   const categories = buildGridCategories(villagers)
-  const rowCategories: CategoryType[] = []
-  const colCategories: CategoryType[] = []
-  const grid: GridObjectType[] = []
+  const rowCategories: Category[] = []
+  const colCategories: Category[] = []
+  const grid: GridCell[] = []
 
   for (let row = 0; row < size; row++) {
     const rowCategory = pickUnused(row === size - 1 ? categories.game : categories.species, rowCategories, rng)
@@ -55,8 +55,8 @@ export function generateGrid(
       grid.push({
         row,
         col,
-        category_row: rowCategory,
-        category_col: colCategory,
+        rowCategory: rowCategory,
+        colCategory: colCategory,
         villagers: validVillagers,
         isShowingHintImages: false,
         isShowingHintName: false,
@@ -71,19 +71,19 @@ export function generateGrid(
 }
 
 /** Answers for a pre-filled grid (?fillInGrid): the first valid villager of each answerable cell. */
-export function prefilledAnswers(grid: readonly GridObjectType[], size: number = GRID_SIZE): SelectedAnwerType[] {
+export function prefilledAnswers(grid: readonly GridCell[], size: number = GRID_SIZE): Answer[] {
   return grid
     .filter((cell) => cell.villagers.length > 0)
     .map((cell) => ({ cellIndex: toCellIndex(cell.row, cell.col, size), villager: cell.villagers[0] }))
 }
 
 /** The cell at a row and column, if the grid has it. */
-export function findCell<T extends Pick<GridObjectType, 'row' | 'col'>>(grid: readonly T[], row: number, col: number): T | undefined {
+export function findCell<T extends Pick<GridCell, 'row' | 'col'>>(grid: readonly T[], row: number, col: number): T | undefined {
   return grid.find((cell) => cell.row === row && cell.col === col)
 }
 
 /** The cell at an index; null for a negative index (nothing selected). */
-export function findCellByIndex<T extends Pick<GridObjectType, 'row' | 'col'>>(
+export function findCellByIndex<T extends Pick<GridCell, 'row' | 'col'>>(
   grid: readonly T[],
   index: number,
   size: number = GRID_SIZE,
@@ -96,10 +96,10 @@ export function findCellByIndex<T extends Pick<GridObjectType, 'row' | 'col'>>(
 }
 
 /** How many villagers fit a cell; 0 when nobody does or the cell does not exist. */
-export function cellVillagerCount(grid: readonly GridObjectType[], row: number, col: number): number {
+export function cellVillagerCount(grid: readonly GridCell[], row: number, col: number): number {
   return findCell(grid, row, col)?.villagers.length ?? 0
 }
 
-function pickUnused(options: readonly CategoryType[], used: readonly CategoryType[], rng: Rng): CategoryType {
+function pickUnused(options: readonly Category[], used: readonly Category[], rng: Rng): Category {
   return randomElement(options.filter((option) => !used.some((u) => u.value === option.value)), rng)
 }

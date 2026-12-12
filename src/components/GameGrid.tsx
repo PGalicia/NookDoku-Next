@@ -6,7 +6,7 @@
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 
 // Redux
-import { updateSelectedCell } from '@/redux/features/gridObjectSlice'
+import { selectCell } from '@/redux/features/gridSlice'
 import { openPickAVillagerModal } from '@/redux/features/modalSlice'
 
 // Components
@@ -17,8 +17,8 @@ import ScoreContainer from '@/components/ScoreContainer'
 import styles from '@/styles/componentGameGrid.module.scss'
 
 // Types
-import type { GridObjectType } from '@/types/GridObjectType'
-import type { SelectedAnwerType } from '@/types/SelectedAnwerType'
+import type { GridCell } from '@/types/grid'
+import type { Answer } from '@/types/grid'
 
 // Constants
 import { GRID_SIZE } from '@/constants/GridSettings'
@@ -35,9 +35,9 @@ export default function GameGrid () {
   /**
    * Redux
    */
-  const gridObject = useAppSelector((state) => state.grid.gridObject)
-  const isGridSetup = useAppSelector((state) => state.grid.isGridSetup)
-  const selectedAnswers = useAppSelector((state) => state.grid.selectedAnswers)
+  const cells = useAppSelector((state) => state.grid.cells)
+  const isReady = useAppSelector((state) => state.grid.isReady)
+  const answers = useAppSelector((state) => state.grid.answers)
   const dispatch = useAppDispatch()
 
   /**
@@ -51,8 +51,9 @@ export default function GameGrid () {
    */
   // Find the row/col category based on the given index
   function findRowOrColumnCategory (type: 'row'|'col', index: number): string | undefined {
-    // Grab the `category_row` or `category_col` based on the given index
-    const category = gridObject.find((obj: GridObjectType) => obj[type] === index)?.[`category_${type}`]?.value || ''
+    // Grab the row or column category based on the given index
+    const cell = cells.find((obj: GridCell) => obj[type] === index)
+    const category = (type === 'row' ? cell?.rowCategory : cell?.colCategory)?.value || ''
 
     // Clean up the category and return it
     return parsedCategory(category)
@@ -60,29 +61,29 @@ export default function GameGrid () {
 
   // Find the image url of a villager based on the given cell index
   function findCellVillagerImage (index: number): string | undefined {
-    return selectedAnswers.find((obj: SelectedAnwerType) => obj.cellIndex === index)?.villager?.image_url
+    return answers.find((obj: Answer) => obj.cellIndex === index)?.villager?.image_url
   }
 
   // Determine the current score of a grid cell
   function determineCellScore (row: number, col: number) {
     const targetIndex = toCellIndex(row, col)
-    const targetGridObject = findCellByIndex(gridObject, targetIndex)
-    return targetGridObject?.currentScore
+    const targetCell = findCellByIndex(cells, targetIndex)
+    return targetCell?.currentScore
   }
 
   // Determine the max score of a grid cell
   function determineCellMaxScore (row: number, col: number) {
     const targetIndex = toCellIndex(row, col)
-    const targetGridObject = findCellByIndex(gridObject, targetIndex)
-    return targetGridObject?.maxScore || 0
+    const targetCell = findCellByIndex(cells, targetIndex)
+    return targetCell?.maxScore || 0
   }
 
   // Determine the if the given cell is lock or not
   // Cell gets lock when user weren't able to answer it
   function isTargetCellLocked (row: number, col: number) {
     const targetIndex = toCellIndex(row, col)
-    const targetGridObject = findCellByIndex(gridObject, targetIndex)
-    return targetGridObject?.isComplete
+    const targetCell = findCellByIndex(cells, targetIndex)
+    return targetCell?.isComplete
   }
 
   function onGridClick (rowIndex: number, colIndex: number) {
@@ -92,11 +93,11 @@ export default function GameGrid () {
     // If current cell is not lock AND the user hasn't answer that cell AND there is a valid answer for that cell...
     if (
       !isTargetCellLocked(rowIndex, colIndex) &&
-      selectedAnswers.findIndex((obj: SelectedAnwerType) => obj.cellIndex === index) === -1 &&
-      cellVillagerCount(gridObject, rowIndex, colIndex) > 0
+      answers.findIndex((obj: Answer) => obj.cellIndex === index) === -1 &&
+      cellVillagerCount(cells, rowIndex, colIndex) > 0
     ) {
       // Mark the clicked cell as the currenly selected one
-      dispatch(updateSelectedCell(index))
+      dispatch(selectCell(index))
 
       // Open "Pick a villager" modal
       dispatch(openPickAVillagerModal())
@@ -134,7 +135,7 @@ export default function GameGrid () {
               </div>
             )
           } else {
-            const villagerCount = cellVillagerCount(gridObject, rowIndex - 2, colIndex - 2);
+            const villagerCount = cellVillagerCount(cells, rowIndex - 2, colIndex - 2);
             const cellVillagerNameImage = findCellVillagerImage(toCellIndex(rowIndex - 2, colIndex - 2));
             const cellScore = determineCellScore(rowIndex - 2, colIndex - 2);
 
@@ -144,7 +145,7 @@ export default function GameGrid () {
                 'cursor-pointer'
               ]
 
-              if (!isGridSetup) {
+              if (!isReady) {
                 return [...extraClassnames, gridLoadingColor].join(' ')
               } else if (villagerCount === 1) {
                 return [...extraClassnames, 'bg-secondary'].join(' ')
@@ -168,7 +169,7 @@ export default function GameGrid () {
                 {/* Villager image */}
                 {cellVillagerNameImage && 
                   <Image
-                    src={cellVillagerNameImage!}
+                    src={cellVillagerNameImage}
                     alt=""
                     className="w-full h-full object-contain"
                     width={130}
@@ -181,7 +182,7 @@ export default function GameGrid () {
                   <div className="c-grid__scores flex text-black gap-0.5 right-1 -top-1 absolute">
                     <ScoreContainer
                       maxScore={determineCellMaxScore(rowIndex - 2, colIndex - 2)}
-                      currentScore={cellScore!}
+                      currentScore={cellScore ?? 0}
                       onlyOne={villagerCount === 1}
                     />
                   </div>

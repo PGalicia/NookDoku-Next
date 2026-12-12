@@ -3,20 +3,20 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 
 import AutocompleteDefault from '@/components/AutocompleteDefault'
-import { updateSelectedCell } from '@/redux/features/gridObjectSlice'
+import { selectCell } from '@/redux/features/gridSlice'
 import { openPickAVillagerModal } from '@/redux/features/modalSlice'
 import { cell, loadVillagers, makeTestStore, villager, type TestStore } from '@/test/helpers'
 
-import type { GridObjectType } from '@/types/GridObjectType'
+import type { GridCell } from '@/types/grid'
 
 /**
  * Render the autocomplete as it appears inside the Pick a villager modal:
  * the full villager list loaded, a grid in place and one cell selected.
  */
-function renderAutocomplete(grid: GridObjectType[], selectedCell = 0) {
+function renderAutocomplete(grid: GridCell[], selectedCell = 0) {
   const store = makeTestStore()
   loadVillagers(store, { grid })
-  store.dispatch(updateSelectedCell(selectedCell))
+  store.dispatch(selectCell(selectedCell))
   store.dispatch(openPickAVillagerModal())
 
   const utils = render(
@@ -75,20 +75,20 @@ describe('AutocompleteDefault suggestions', () => {
       fireEvent.keyDown(input, { key: 'ArrowDown' })
     }
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bones }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: bones }])
   })
 
   it('submits the clicked suggestion', () => {
     const { store, input } = renderAutocomplete([cell({ villagers: [bob] })])
     type(input, 'bob')
     fireEvent.click(screen.getByText('Bob', { exact: false }).closest('li')!)
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: bob }])
   })
 
   it('does nothing on Enter when there are no suggestions', () => {
     const { store, input } = renderAutocomplete([cell({ villagers: [bob] })])
     submit(input, 'zzzz')
-    expect(grid(store).gridObject[0].currentScore).toBe(3)
+    expect(grid(store).cells[0].currentScore).toBe(3)
     expect(grid(store).hasGameStarted).toBe(false)
   })
 })
@@ -99,9 +99,9 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bob')
 
     const state = store.getState()
-    expect(state.grid.selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
-    expect(state.grid.gridObject[0].isComplete).toBe(true)
-    expect(state.grid.currentPlayerScore).toBe(30)
+    expect(state.grid.answers).toEqual([{ cellIndex: 0, villager: bob }])
+    expect(state.grid.cells[0].isComplete).toBe(true)
+    expect(state.grid.score).toBe(30)
     expect(state.villagers.gameStats.villagers[0]).toMatchObject({ name: 'Bob', count: 1 })
     expect(state.modal.isPickAVillagerModalActive).toBe(false)
   })
@@ -111,8 +111,8 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bones')
 
     const state = store.getState()
-    expect(state.grid.gridObject[0].currentScore).toBe(2)
-    expect(state.grid.selectedAnswers).toEqual([])
+    expect(state.grid.cells[0].currentScore).toBe(2)
+    expect(state.grid.answers).toEqual([])
     expect(state.modal.isPickAVillagerModalActive).toBe(true)
   })
 
@@ -123,8 +123,8 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bones')
 
     const state = store.getState()
-    expect(state.grid.gridObject[0]).toMatchObject({ currentScore: 0, isComplete: true })
-    expect(state.grid.currentPlayerScore).toBe(0)
+    expect(state.grid.cells[0]).toMatchObject({ currentScore: 0, isComplete: true })
+    expect(state.grid.score).toBe(0)
     expect(state.modal.isPickAVillagerModalActive).toBe(false)
   })
 
@@ -143,7 +143,7 @@ describe('AutocompleteDefault names', () => {
     const target = villager(name)
     const { store, input } = renderAutocomplete([cell({ villagers: [target] })])
     submit(input, name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase())
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: target }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: target }])
   })
 
   it('shows names as written, with accents and capitals', () => {
@@ -174,7 +174,7 @@ describe('AutocompleteDefault names', () => {
     const { store, input } = renderAutocomplete([cell({ villagers: [target] })])
     submit(input, 'carmen')
 
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: target }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: target }])
     const stats = store.getState().villagers.gameStats.villagers
     expect(stats.find((v) => v.id === target.id)?.count).toBe(1)
     expect(stats.find((v) => v.id === villager('Carmen', other).id)?.count).toBe(0)
@@ -198,7 +198,7 @@ describe('AutocompleteDefault keyboard', () => {
       window.removeEventListener('error', captureError)
     }
     expect(handlerErrors).toEqual([])
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: bob }])
   })
 
   it('keeps the highlight on the last suggestion when pressing ArrowDown at the bottom', () => {
@@ -207,14 +207,14 @@ describe('AutocompleteDefault keyboard', () => {
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bones }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: bones }])
   })
 
   it('submits the clicked row even without hovering it first', () => {
     const { store, input } = renderAutocomplete([cell({ villagers: [bones] })])
     type(input, 'bo')
     fireEvent.click(screen.getAllByRole('listitem')[suggestions().indexOf('Bones')])
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bones }])
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: bones }])
   })
 })
 
@@ -226,7 +226,7 @@ describe('AutocompleteDefault one use per villager', () => {
     ])
     submit(rendered.input, 'bob')
     act(() => {
-      rendered.store.dispatch(updateSelectedCell(1))
+      rendered.store.dispatch(selectCell(1))
       rendered.store.dispatch(openPickAVillagerModal())
     })
     return rendered
@@ -242,8 +242,8 @@ describe('AutocompleteDefault one use per villager', () => {
   it('does not record or charge anything when the only match is already used', () => {
     const { store, input } = answerThenOpen([bob, bones])
     submit(input, 'bob')
-    expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
-    expect(grid(store).gridObject[1].currentScore).toBe(3)
+    expect(grid(store).answers).toEqual([{ cellIndex: 0, villager: bob }])
+    expect(grid(store).cells[1].currentScore).toBe(3)
   })
 
   it('still offers the other villager who shares a used name', () => {
@@ -255,11 +255,11 @@ describe('AutocompleteDefault one use per villager', () => {
     ])
     submit(input, 'carmen')
     act(() => {
-      store.dispatch(updateSelectedCell(1))
+      store.dispatch(selectCell(1))
     })
     submit(input, 'carmen')
 
-    expect(grid(store).selectedAnswers).toEqual([
+    expect(grid(store).answers).toEqual([
       { cellIndex: 0, villager: rabbit },
       { cellIndex: 1, villager: mouse },
     ])

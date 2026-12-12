@@ -1,35 +1,35 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  increaseGamesFinishedStat,
-  increaseGamesPlayedStat,
-  increaseVillagerStat,
-  updateTopScore,
+  countGameFinished,
+  countGamePlayed,
+  recordPick,
+  setTopScore,
 } from '@/redux/features/villagersSlice'
-import { markThatTheTargetGridObjectIsComplete, updateSelectedCell } from '@/redux/features/gridObjectSlice'
+import { completeSelectedCell, selectCell } from '@/redux/features/gridSlice'
 import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import { cell, loadVillagers, makeTestStore, villager, type TestStore } from '@/test/helpers'
 
-import type { GameStatsType } from '@/types/VillagerType'
+import type { GameStats } from '@/types/villager'
 
 const bob = villager('Bob')
 const bones = villager('Bones')
 
-function saved(): GameStatsType {
+function saved(): GameStats {
   return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) as string)
 }
 
 function complete(store: TestStore, index: number) {
-  store.dispatch(updateSelectedCell(index))
-  store.dispatch(markThatTheTargetGridObjectIsComplete())
+  store.dispatch(selectCell(index))
+  store.dispatch(completeSelectedCell())
 }
 
 describe('saving stats', () => {
   it.each([
-    ['a villager pick', increaseVillagerStat(bob.id)],
-    ['a game played', increaseGamesPlayedStat()],
-    ['a game finished', increaseGamesFinishedStat()],
-    ['a new top score', updateTopScore(90)],
+    ['a villager pick', recordPick(bob.id)],
+    ['a game played', countGamePlayed()],
+    ['a game finished', countGameFinished()],
+    ['a new top score', setTopScore(90)],
   ])('saves after %s', (_, action) => {
     const store = makeTestStore()
     loadVillagers(store)
@@ -40,15 +40,15 @@ describe('saving stats', () => {
   it('never saves before setup has loaded the saved stats', () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, 'existing stats')
     const store = makeTestStore()
-    store.dispatch(increaseGamesPlayedStat())
-    store.dispatch(updateTopScore(10))
+    store.dispatch(countGamePlayed())
+    store.dispatch(setTopScore(10))
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBe('existing stats')
   })
 
   it('ignores unrelated actions', () => {
     const store = makeTestStore()
     loadVillagers(store, { grid: [cell({ villagers: [bob] })] })
-    store.dispatch(updateSelectedCell(0))
+    store.dispatch(selectCell(0))
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBeNull()
   })
 })
@@ -59,7 +59,7 @@ describe('game over', () => {
     loadVillagers(store, { grid: [cell({ row: 0, col: 0, villagers: [bob] }), cell({ row: 0, col: 1, villagers: [bones] })] })
     complete(store, 0)
 
-    expect(store.getState().grid.isGridFilledIn).toBe(false)
+    expect(store.getState().grid.isGameOver).toBe(false)
     expect(store.getState().villagers.gameStats.gamesFinished).toBe(0)
   })
 
@@ -68,7 +68,7 @@ describe('game over', () => {
     loadVillagers(store, { grid: [cell({ villagers: [bob] })], gameStats: { highScore: 10 } })
     complete(store, 0)
 
-    expect(store.getState().grid.isGridFilledIn).toBe(true)
+    expect(store.getState().grid.isGameOver).toBe(true)
     expect(store.getState().villagers.gameStats).toMatchObject({ gamesFinished: 1, highScore: 60 })
     expect(saved()).toMatchObject({ gamesFinished: 1, highScore: 60 })
   })
@@ -86,15 +86,15 @@ describe('game over', () => {
     loadVillagers(store, { grid: [cell({ villagers: [bob] })] })
     complete(store, 0)
     complete(store, 0)
-    store.dispatch(updateSelectedCell(-1))
-    store.dispatch(increaseGamesPlayedStat())
+    store.dispatch(selectCell(-1))
+    store.dispatch(countGamePlayed())
 
     expect(store.getState().villagers.gameStats.gamesFinished).toBe(1)
   })
 
   it('does not fire before there is a grid', () => {
     const store = makeTestStore()
-    store.dispatch(updateSelectedCell(0))
-    expect(store.getState().grid.isGridFilledIn).toBe(false)
+    store.dispatch(selectCell(0))
+    expect(store.getState().grid.isGameOver).toBe(false)
   })
 })

@@ -7,15 +7,12 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 // Redux
 import {
   selectSelectedCell,
-  updateSelectedCell,
-  showCellHintImagesOnCurrentSelectedCell,
-  decreaseScoreOnCurrentSelectedCell,
-  showCellHintNamesOnCurrentSelectedCell
-} from '@/redux/features/gridObjectSlice'
+  selectCell,
+  showImageHint,
+  spendChance,
+  showNameHint
+} from '@/redux/features/gridSlice'
 import { closePickAVillagerModal } from '@/redux/features/modalSlice'
-
-// Types
-import type { GridObjectType } from '@/types/GridObjectType'
 
 // Components
 import Image from 'next/image'
@@ -35,63 +32,18 @@ export default function ModalPickAVillager () {
   /**
    * Redux
    */
-  const selectedCell = useAppSelector(selectSelectedCell)
+  const cell = useAppSelector(selectSelectedCell)
   const dispatch = useAppDispatch()
 
-  /**
-   * Methods
-   */
-  function getCurrentlySelectedCellGridObject() {
-    return selectedCell as GridObjectType
+  // The modal is only opened for a selected cell
+  if (!cell) {
+    return null
   }
 
-  // Determine if the villager image hint button is disabled or not
-  function disableVillagerImageHint () {
-    return isVillagerHintShowing() || !canAffordHint(currentScore())
-  }
-
-  // Determine if the villager name hint is button disabled or not
-  function disableVillagerNameHint() {
-    return isVillagerNameShowing() || !canAffordHint(currentScore())
-  }
-
-  // Check to see if village image hint is showing
-  function isVillagerHintShowing() {
-    return getCurrentlySelectedCellGridObject()?.isShowingHintImages
-  }
-
-  // Check to see if village name hint is showing
-  function isVillagerNameShowing() {
-    return getCurrentlySelectedCellGridObject()?.isShowingHintName
-  }
-
-  // Gran the row and col category
-  function rowAndColCategories() {
-    const { category_row: rowCategory, category_col: colCategory } = getCurrentlySelectedCellGridObject() || { category_row: null, category_col: null }
-    return {
-      rowCategory,
-      colCategory
-    }
-  }
-
-  // Get all the valid villager for the currently selected cell
-  function getValidVillagers() {
-    const targetVillagers = getCurrentlySelectedCellGridObject()?.villagers
-    if (targetVillagers.length > 0) {
-      return [...targetVillagers]
-    }
-    return targetVillagers
-  }
-
-  // Get the max score for the currently selected cell
-  function getCurrentMaxScore() {
-    return getCurrentlySelectedCellGridObject()?.maxScore
-  }
-
-  // Get the current score for the currently selected cell
-  function currentScore() {
-    return getCurrentlySelectedCellGridObject()?.currentScore
-  }
+  // A hint costs a chance, so it is only offered while it cannot use up the last one
+  const canUseHint = canAffordHint(cell.currentScore)
+  const isImageHintShowing = cell.isShowingHintImages
+  const isNameHintShowing = cell.isShowingHintName
 
   /**
    * Events
@@ -99,42 +51,36 @@ export default function ModalPickAVillager () {
   // Determines what happens when user closes the modal
   function onCloseClick () {
     // Reset selected cell
-    dispatch(updateSelectedCell(-1))
+    dispatch(selectCell(-1))
 
     // Close modal
     dispatch(closePickAVillagerModal())
   }
 
-  // Show villager imge hint
-  function showVillagerHint () {
-    // Show villager image hint
-    dispatch(showCellHintImagesOnCurrentSelectedCell())
-
-    // Decrease the counter count
-    dispatch(decreaseScoreOnCurrentSelectedCell())
+  // Show the possible villagers' images, for one chance
+  function onShowImageHint () {
+    dispatch(showImageHint())
+    dispatch(spendChance())
   }
 
-  // Show villager name hint
-  function showNameHint () {
-    // Show villager image hint
-    dispatch(showCellHintNamesOnCurrentSelectedCell())
-
-    // Decrease the counter count
-    dispatch(decreaseScoreOnCurrentSelectedCell())
+  // Show the first letter of each possible villager's name, for one chance
+  function onShowNameHint () {
+    dispatch(showNameHint())
+    dispatch(spendChance())
   }
 
   return (
     <ModalDefault
       name="Pick a villager"
-      onCloseClick={() => onCloseClick()}
+      onCloseClick={onCloseClick}
     >
         {/* Modal main */}
         <div className="p-4 font-mono text-sm flex flex-col gap-2">
           {/* Modal category */}
           {
-            (rowAndColCategories()?.rowCategory?.value || rowAndColCategories()?.colCategory?.value) &&
+            (cell.rowCategory.value || cell.colCategory.value) &&
             <div>
-              Category: <span className="font-bold">{parsedCategory(rowAndColCategories()?.rowCategory?.value)}</span> / <span className="font-bold">{parsedCategory(rowAndColCategories()?.colCategory?.value)}</span>
+              Category: <span className="font-bold">{parsedCategory(cell.rowCategory.value)}</span> / <span className="font-bold">{parsedCategory(cell.colCategory.value)}</span>
             </div>
           }
 
@@ -146,8 +92,8 @@ export default function ModalPickAVillager () {
 
             <div className="flex gap-1 items-center">
               <ScoreContainer
-                maxScore={getCurrentMaxScore()}
-                currentScore={currentScore()}
+                maxScore={cell.maxScore}
+                currentScore={cell.currentScore}
               />
             </div>
           </div>
@@ -159,27 +105,27 @@ export default function ModalPickAVillager () {
             </div>
             <ButtonDefault
               buttonText="Show possible villagers"
-              onClick={() => showVillagerHint()}
-              isDisabled={disableVillagerImageHint()}
+              onClick={onShowImageHint}
+              isDisabled={isImageHintShowing || !canUseHint}
             />
             {
-              isVillagerHintShowing() &&
+              isImageHintShowing &&
               <ButtonDefault
                 buttonText="Show name hint"
-                onClick={() => showNameHint()}
-                isDisabled={disableVillagerNameHint()}
+                onClick={onShowNameHint}
+                isDisabled={isNameHintShowing || !canUseHint}
               />
             }
           </div>
 
           {/* Villager image/name hint */}
           {
-            isVillagerHintShowing() &&
+            isImageHintShowing &&
             <div className="max-h-[200px] flex overflow-x-auto overflow-y-hidden gap-2 flex-shrink-0 py-4 px-0">
-              {getValidVillagers().map((villager) => {
+              {cell.villagers.map((villager) => {
                 return (
                   <div
-                    key={villager.name}
+                    key={villager.id}
                     className="flex flex-col"
                   >
                     {/* Villager image hint */}
@@ -194,7 +140,7 @@ export default function ModalPickAVillager () {
                     </div>
                     {/* Villager name hint */}
                     {
-                      isVillagerNameShowing() &&
+                      isNameHintShowing &&
                       <div className="text-center flex-grow-0 mt-2 tracking-widest font-mono">
                         {maskName(villager.name)}
                       </div>

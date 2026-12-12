@@ -1,12 +1,12 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
 
 import {
-  increaseGamesFinishedStat,
-  increaseGamesPlayedStat,
-  increaseVillagerStat,
-  updateTopScore,
+  countGameFinished,
+  countGamePlayed,
+  recordPick,
+  setTopScore,
 } from '@/redux/features/villagersSlice'
-import { updateFillInGridStatus } from '@/redux/features/gridObjectSlice'
+import { finishGame } from '@/redux/features/gridSlice'
 import { isGameComplete } from '@/lib/game/scoring'
 import { saveStats } from '@/lib/stats/stats'
 
@@ -23,7 +23,7 @@ const startAppListening = listenerMiddleware.startListening.withTypes<RootState,
 // Save stats to localStorage whenever they change. Only once setup has loaded the
 // saved stats, so a stray update can never overwrite them with empty ones.
 startAppListening({
-  matcher: isAnyOf(increaseVillagerStat, increaseGamesPlayedStat, increaseGamesFinishedStat, updateTopScore),
+  matcher: isAnyOf(recordPick, countGamePlayed, countGameFinished, setTopScore),
   effect: (_, api) => {
     const { setupStatus, gameStats } = api.getState().villagers
     if (setupStatus === 'ready') {
@@ -33,19 +33,19 @@ startAppListening({
 })
 
 // Game over: the first time every cell is complete, count the game as finished and
-// keep the top score. `isGridFilledIn` makes this run once per game.
+// keep the top score. `isGameOver` makes this run once per game.
 startAppListening({
   predicate: (_, currentState) => {
-    const { gridObject, isGridFilledIn } = currentState.grid
-    return !isGridFilledIn && gridObject.length > 0 && isGameComplete(gridObject)
+    const { cells, isGameOver } = currentState.grid
+    return !isGameOver && cells.length > 0 && isGameComplete(cells)
   },
   effect: (_, api) => {
-    api.dispatch(updateFillInGridStatus(true))
-    api.dispatch(increaseGamesFinishedStat())
+    api.dispatch(finishGame())
+    api.dispatch(countGameFinished())
 
     const { grid, villagers } = api.getState()
-    if (grid.currentPlayerScore > villagers.gameStats.highScore) {
-      api.dispatch(updateTopScore(grid.currentPlayerScore))
+    if (grid.score > villagers.gameStats.highScore) {
+      api.dispatch(setTopScore(grid.score))
     }
   },
 })

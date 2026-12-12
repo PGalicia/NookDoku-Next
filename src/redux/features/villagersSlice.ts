@@ -1,23 +1,24 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 import { QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
-import villagerData from '@/constants/villagers.json'
+import { BUNDLED_VILLAGERS } from '@/constants/villagers'
 import { generateGrid, prefilledAnswers } from '@/lib/game/grid'
 import { withStableIds } from '@/lib/game/villagers'
 import { createInitialStats, loadStats, recordVillagerPick, saveStats, sortVillagersByCount } from '@/lib/stats/stats'
 
-import type { GameStatsType, VillagerType } from '@/types/VillagerType'
+import type { Answer, GridCell } from '@/types/grid'
+import type { GameStats, Villager } from '@/types/villager'
 
 export type SetupStatus = 'idle' | 'pending' | 'ready'
 
 type VillagersState = {
-  allVillagersData: VillagerType[]
-  gameStats: GameStatsType
+  allVillagers: Villager[]
+  gameStats: GameStats
   setupStatus: SetupStatus
 }
 
 const initialState: VillagersState = {
-  allVillagersData: [],
+  allVillagers: [],
   gameStats: createInitialStats([]),
   setupStatus: 'idle',
 }
@@ -29,37 +30,44 @@ const initialState: VillagersState = {
  * component ever sees the new grid before the saved stats are loaded. Runs once:
  * a second dispatch (React strict mode runs effects twice in development) is skipped.
  */
-export const setupVillagerStore = createAsyncThunk(
-  'villagers/setupVillagerStore',
+type SetupResult = {
+  allVillagers: Villager[]
+  gameStats: GameStats
+  grid: GridCell[]
+  answers: Answer[]
+}
+
+export const setupGame = createAsyncThunk<SetupResult, void, { state: { villagers: VillagersState } }>(
+  'villagers/setupGame',
   async () => {
     // Bundled data (refresh with `npm run data:villagers`). Older-game villagers
     // have no id in the data, so give them one.
-    const villagersData = withStableIds(villagerData as VillagerType[])
+    const villagersData = withStableIds(BUNDLED_VILLAGERS)
 
     // Debug mode: ?fillInGrid starts the game already solved
-    const isGridFilledIn = new URLSearchParams(window.location.search).get(QUERY_PARAM_FILL_IN_GRID) !== null
+    const isPrefilled = new URLSearchParams(window.location.search).get(QUERY_PARAM_FILL_IN_GRID) !== null
 
-    const { grid } = generateGrid(villagersData, { prefilled: isGridFilledIn })
+    const { grid } = generateGrid(villagersData, { prefilled: isPrefilled })
 
     const savedStats = loadStats(localStorage, villagersData)
-    const gameStats: GameStatsType = {
+    const gameStats: GameStats = {
       ...savedStats,
       // A pre-filled game counts as played here; the game-over listener counts it
       // as finished, the same way it does for any completed grid
-      gamesPlayed: savedStats.gamesPlayed + (isGridFilledIn ? 1 : 0),
+      gamesPlayed: savedStats.gamesPlayed + (isPrefilled ? 1 : 0),
       villagers: sortVillagersByCount(savedStats.villagers),
     }
     saveStats(localStorage, gameStats)
 
     return {
-      allVillagersData: villagersData,
+      allVillagers: villagersData,
       gameStats,
       grid,
-      selectedAnswers: isGridFilledIn ? prefilledAnswers(grid) : [],
+      answers: isPrefilled ? prefilledAnswers(grid) : [],
     }
   },
   {
-    condition: (_, { getState }) => (getState() as { villagers: VillagersState }).villagers.setupStatus === 'idle',
+    condition: (_, { getState }) => getState().villagers.setupStatus === 'idle',
   },
 )
 
@@ -67,42 +75,42 @@ export const villagers = createSlice({
   name: 'villagers',
   initialState,
   reducers: {
-    increaseVillagerStat: (state, { payload: villagerId }: PayloadAction<string>) => {
+    recordPick: (state, { payload: villagerId }: PayloadAction<string>) => {
       const updated = recordVillagerPick(state.gameStats, villagerId)
       if (updated) {
         state.gameStats = updated
       }
     },
-    increaseGamesPlayedStat: (state) => {
+    countGamePlayed: (state) => {
       state.gameStats.gamesPlayed++
     },
-    increaseGamesFinishedStat: (state) => {
+    countGameFinished: (state) => {
       state.gameStats.gamesFinished++
     },
-    updateTopScore: (state, { payload: score }: PayloadAction<number>) => {
+    setTopScore: (state, { payload: score }: PayloadAction<number>) => {
       state.gameStats.highScore = score
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(setupVillagerStore.pending, (state) => {
+      .addCase(setupGame.pending, (state) => {
         state.setupStatus = 'pending'
       })
-      .addCase(setupVillagerStore.fulfilled, (state, { payload }) => {
-        state.allVillagersData = payload.allVillagersData
+      .addCase(setupGame.fulfilled, (state, { payload }) => {
+        state.allVillagers = payload.allVillagers
         state.gameStats = payload.gameStats
         state.setupStatus = 'ready'
       })
-      .addCase(setupVillagerStore.rejected, (state) => {
+      .addCase(setupGame.rejected, (state) => {
         state.setupStatus = 'idle'
       })
   },
 })
 
 export const {
-  increaseVillagerStat,
-  increaseGamesPlayedStat,
-  increaseGamesFinishedStat,
-  updateTopScore,
+  recordPick,
+  countGamePlayed,
+  countGameFinished,
+  setTopScore,
 } = villagers.actions
 export default villagers.reducer

@@ -7,12 +7,12 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 // Redux
 import {
   selectSelectedCell,
-  decreaseScoreOnCurrentSelectedCell,
-  addToSelectedAnswers,
-  markGameHasStarted,
-  markThatTheTargetGridObjectIsComplete
-} from '@/redux/features/gridObjectSlice'
-import { increaseGamesPlayedStat, increaseVillagerStat } from '@/redux/features/villagersSlice'
+  spendChance,
+  addAnswer,
+  startGame,
+  completeSelectedCell
+} from '@/redux/features/gridSlice'
+import { countGamePlayed, recordPick } from '@/redux/features/villagersSlice'
 import { closePickAVillagerModal } from '@/redux/features/modalSlice'
 
 // Game logic
@@ -32,19 +32,19 @@ export default function AutocompleteDefault() {
   /**
    * Redux
    */
-  const allVillagersData = useAppSelector((state) => state.villagers.allVillagersData)
-  const targetGridObject = useAppSelector(selectSelectedCell)
+  const allVillagers = useAppSelector((state) => state.villagers.allVillagers)
+  const targetCell = useAppSelector(selectSelectedCell)
   const hasGameStarted = useAppSelector((state) => state.grid.hasGameStarted)
-  const currentlySelectedCell = useAppSelector((state) => state.grid.currentlySelectedCell)
-  const selectedAnswers = useAppSelector((state) => state.grid.selectedAnswers)
+  const selectedCellIndex = useAppSelector((state) => state.grid.selectedCellIndex)
+  const answers = useAppSelector((state) => state.grid.answers)
   const dispatch = useAppDispatch()
 
   // Each villager can be used once per grid, so used villagers are not suggested
   const usedVillagerIds = useMemo(
-    () => new Set(selectedAnswers.map((answer) => answer.villager.id)),
-    [selectedAnswers]
+    () => new Set(answers.map((answer) => answer.villager.id)),
+    [answers]
   )
-  const suggestions = searchVillagers(allVillagersData, inputText, usedVillagerIds)
+  const suggestions = searchVillagers(allVillagers, inputText, usedVillagerIds)
 
   /**
    * Hooks
@@ -84,46 +84,46 @@ export default function AutocompleteDefault() {
   function onVillagerClick (index: number = chosenIndex) {
     // Nothing to pick when there are no suggestions or no cell is selected
     const suggestion = suggestions[index]
-    if (!suggestion || !targetGridObject) {
+    if (!suggestion || !targetCell) {
       return
     }
 
     // The villager with this name who fits the cell, or null for a wrong answer
-    const targetVillager = resolveAnswer(suggestion, targetGridObject.villagers)
+    const targetVillager = resolveAnswer(suggestion, targetCell.villagers)
 
     if (targetVillager) {
-      // Add the villager to 'selectedAnswers' list. This is to prevent user from accessing an already answered cell
-      dispatch(addToSelectedAnswers({
-        cellIndex: currentlySelectedCell,
+      // Add the villager to 'answers' list. This is to prevent user from accessing an already answered cell
+      dispatch(addAnswer({
+        cellIndex: selectedCellIndex,
         villager: targetVillager
       }))
 
       // Increase the villager count
-      dispatch(increaseVillagerStat(targetVillager.id))
+      dispatch(recordPick(targetVillager.id))
 
       // Perform actions needed to close the modal
       closeModalActions()
     } else {
       // If the user chose a wrong answer then decrease their points
-      dispatch(decreaseScoreOnCurrentSelectedCell())
+      dispatch(spendChance())
 
       // If the currentScore reaches zero, perform actions needed to close the modal
-      if ((targetGridObject.currentScore - 1) <= 0) {
+      if ((targetCell.currentScore - 1) <= 0) {
         closeModalActions();
       }
     }
 
     // Increase games played count at the beginning of the game
     if (!hasGameStarted) {
-      dispatch(markGameHasStarted())
-      dispatch(increaseGamesPlayedStat())
+      dispatch(startGame())
+      dispatch(countGamePlayed())
     }
   }
 
   // Actions needed when closing the modal
   function closeModalActions () {
     // Mark that the currently selected cell is completed
-    dispatch(markThatTheTargetGridObjectIsComplete());
+    dispatch(completeSelectedCell());
 
     // Close Pick a villager modal
     dispatch(closePickAVillagerModal());

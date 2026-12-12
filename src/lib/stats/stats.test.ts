@@ -12,7 +12,7 @@ import {
 } from '@/lib/stats/stats'
 import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 
-import type { GameStatsType } from '@/types/VillagerType'
+import type { GameStats } from '@/types/villager'
 
 function memoryStorage(initial: Record<string, string> = {}): StatsStorage & { data: Record<string, string> } {
   const data = { ...initial }
@@ -30,7 +30,7 @@ const villagers = [
   { id: 'b', name: 'Bob' },
 ]
 
-function stats(overrides: Partial<GameStatsType> = {}): GameStatsType {
+function stats(overrides: Partial<GameStats> = {}): GameStats {
   return {
     highScore: 0,
     gamesFinished: 0,

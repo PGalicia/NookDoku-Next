@@ -1,4 +1,4 @@
-import type { VillagerType } from '@/types/VillagerType'
+import type { Villager } from '@/types/villager'
 
 /** One autocomplete entry. Villagers who share a name (two Carmens) share one entry. */
 export type Suggestion = {
@@ -7,7 +7,7 @@ export type Suggestion = {
   /** Name as shown, with its accents and capitals: "Étoile", "Big Top". */
   label: string
   /** Every unused villager with this name. */
-  villagers: VillagerType[]
+  villagers: Villager[]
 }
 
 /** A piece of a suggestion label, marked when it is the part the player typed. */
@@ -23,7 +23,7 @@ export function normalizeName(name: string): string {
  * Villagers in `usedIds` are left out: each villager can be used once per grid.
  */
 export function searchVillagers(
-  villagers: readonly VillagerType[],
+  villagers: readonly Villager[],
   input: string,
   usedIds: ReadonlySet<string> = new Set(),
 ): Suggestion[] {
@@ -53,7 +53,7 @@ export function searchVillagers(
  * The villager a picked suggestion answers the cell with, or null for a wrong answer.
  * When several villagers share the name, the one that fits the cell is chosen.
  */
-export function resolveAnswer(suggestion: Suggestion, validVillagers: readonly VillagerType[] | undefined): VillagerType | null {
+export function resolveAnswer(suggestion: Suggestion, validVillagers: readonly Villager[] | undefined): Villager | null {
   const validIds = new Set(validVillagers?.map((v) => v.id))
   return suggestion.villagers.find((v) => validIds.has(v.id)) ?? null
 }

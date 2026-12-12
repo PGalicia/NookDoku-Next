@@ -1,28 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import reducer, {
-  increaseGamesFinishedStat,
-  increaseGamesPlayedStat,
-  increaseVillagerStat,
-  setupVillagerStore,
-  updateTopScore,
+  countGameFinished,
+  countGamePlayed,
+  recordPick,
+  setupGame,
+  setTopScore,
 } from '@/redux/features/villagersSlice'
 import { GRID_CATEGORIES, GRID_SIZE, QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
 import { LOCAL_STORAGE_KEY } from '@/constants/LocalStorageKey'
 import { allVillagers, makeTestStore, seededRandom } from '@/test/helpers'
 
-import type { GameStatsType } from '@/types/VillagerType'
-import type { GridObjectType } from '@/types/GridObjectType'
+import type { GameStats } from '@/types/villager'
+import type { GridCell } from '@/types/grid'
 
 type VillagersState = ReturnType<typeof reducer>
 
-function savedStats(): GameStatsType {
+function savedStats(): GameStats {
   return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) as string)
 }
 
-function stateWithStats(gameStats: Partial<GameStatsType> = {}): VillagersState {
+function stateWithStats(gameStats: Partial<GameStats> = {}): VillagersState {
   return {
-    allVillagersData: [],
+    allVillagers: [],
     setupStatus: 'ready',
     gameStats: {
       highScore: 0,
@@ -48,8 +48,8 @@ describe('villagersSlice stat reducers', () => {
   })
 
   it('increment a villager count by id and re-sort by count', () => {
-    let state = reducer(stateWithStats(), increaseVillagerStat('bones'))
-    state = reducer(state, increaseVillagerStat('bones'))
+    let state = reducer(stateWithStats(), recordPick('bones'))
+    state = reducer(state, recordPick('bones'))
 
     expect(state.gameStats.villagers).toEqual([
       { id: 'bones', name: 'Bones', count: 2 },
@@ -59,26 +59,26 @@ describe('villagersSlice stat reducers', () => {
 
   it('ignore a villager that is not in the stats', () => {
     const before = stateWithStats()
-    expect(reducer(before, increaseVillagerStat('nobody'))).toEqual(before)
+    expect(reducer(before, recordPick('nobody'))).toEqual(before)
   })
 
   it('increment games played and finished, and set the top score', () => {
-    let state = reducer(stateWithStats({ gamesPlayed: 4, gamesFinished: 2, highScore: 100 }), increaseGamesPlayedStat())
-    state = reducer(state, increaseGamesFinishedStat())
-    state = reducer(state, updateTopScore(240))
+    let state = reducer(stateWithStats({ gamesPlayed: 4, gamesFinished: 2, highScore: 100 }), countGamePlayed())
+    state = reducer(state, countGameFinished())
+    state = reducer(state, setTopScore(240))
     expect(state.gameStats).toMatchObject({ gamesPlayed: 5, gamesFinished: 3, highScore: 240 })
   })
 
   it('are pure: they never write to localStorage (the stats listener does)', () => {
-    let state = reducer(stateWithStats(), increaseVillagerStat('bob'))
-    state = reducer(state, increaseGamesPlayedStat())
-    state = reducer(state, increaseGamesFinishedStat())
-    reducer(state, updateTopScore(10))
+    let state = reducer(stateWithStats(), recordPick('bob'))
+    state = reducer(state, countGamePlayed())
+    state = reducer(state, countGameFinished())
+    reducer(state, setTopScore(10))
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBeNull()
   })
 })
 
-describe('setupVillagerStore', () => {
+describe('setupGame', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
   })
@@ -86,11 +86,11 @@ describe('setupVillagerStore', () => {
   async function setup(seed = 1) {
     vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed))
     const store = makeTestStore()
-    const result = await store.dispatch(setupVillagerStore())
+    const result = await store.dispatch(setupGame())
     return { store, result }
   }
 
-  function matches(villager: (typeof allVillagers)[number], category: GridObjectType['category_row']) {
+  function matches(villager: (typeof allVillagers)[number], category: GridCell['rowCategory']) {
     if (category.type === GRID_CATEGORIES.game) {
       return villager.appearances.includes(category.value.toUpperCase())
     }
@@ -100,7 +100,7 @@ describe('setupVillagerStore', () => {
   it('tracks setup status: idle, then pending, then ready', async () => {
     const store = makeTestStore()
     expect(store.getState().villagers.setupStatus).toBe('idle')
-    const running = store.dispatch(setupVillagerStore())
+    const running = store.dispatch(setupGame())
     expect(store.getState().villagers.setupStatus).toBe('pending')
     await running
     expect(store.getState().villagers.setupStatus).toBe('ready')
@@ -112,35 +112,35 @@ describe('setupVillagerStore', () => {
     })
     const store = makeTestStore()
 
-    const failed = await store.dispatch(setupVillagerStore())
+    const failed = await store.dispatch(setupGame())
     expect(failed.meta.requestStatus).toBe('rejected')
     expect(store.getState().villagers.setupStatus).toBe('idle')
 
     getItem.mockRestore()
-    const retried = await store.dispatch(setupVillagerStore())
+    const retried = await store.dispatch(setupGame())
     expect(retried.meta.requestStatus).toBe('fulfilled')
-    expect(store.getState().grid.isGridSetup).toBe(true)
+    expect(store.getState().grid.isReady).toBe(true)
   })
 
   // React strict mode runs effects twice in development, so page.tsx dispatches setup twice.
   it('runs once even when dispatched twice in a row', async () => {
     vi.spyOn(Math, 'random').mockImplementation(seededRandom(1))
     const store = makeTestStore()
-    const first = store.dispatch(setupVillagerStore())
-    const second = store.dispatch(setupVillagerStore())
+    const first = store.dispatch(setupGame())
+    const second = store.dispatch(setupGame())
     const results = await Promise.all([first, second])
 
     expect(results.map((r) => r.meta.requestStatus)).toEqual(['fulfilled', 'rejected'])
     expect((results[1].meta as { condition?: boolean }).condition).toBe(true)
-    const grid = store.getState().grid.gridObject
-    await store.dispatch(setupVillagerStore())
-    expect(store.getState().grid.gridObject).toBe(grid)
+    const grid = store.getState().grid.cells
+    await store.dispatch(setupGame())
+    expect(store.getState().grid.cells).toBe(grid)
   })
 
   it('counts a ?fillInGrid game as played only once when dispatched twice', async () => {
     window.history.replaceState({}, '', `/?${QUERY_PARAM_FILL_IN_GRID}`)
     const store = makeTestStore()
-    await Promise.all([store.dispatch(setupVillagerStore()), store.dispatch(setupVillagerStore())])
+    await Promise.all([store.dispatch(setupGame()), store.dispatch(setupGame())])
     expect(savedStats().gamesPlayed).toBe(1)
   })
 
@@ -150,16 +150,16 @@ describe('setupVillagerStore', () => {
 
     expect(result.meta.requestStatus).toBe('fulfilled')
     expect(fetchSpy).not.toHaveBeenCalled()
-    expect(store.getState().villagers.allVillagersData).toHaveLength(allVillagers.length)
+    expect(store.getState().villagers.allVillagers).toHaveLength(allVillagers.length)
   })
 
   it('marks the grid as ready with one cell per row/col', async () => {
     const { store } = await setup()
-    const { gridObject, isGridSetup } = store.getState().grid
+    const { cells, isReady } = store.getState().grid
 
-    expect(isGridSetup).toBe(true)
-    expect(gridObject).toHaveLength(GRID_SIZE * GRID_SIZE)
-    expect(gridObject.map(({ row, col }) => [row, col])).toEqual(
+    expect(isReady).toBe(true)
+    expect(cells).toHaveLength(GRID_SIZE * GRID_SIZE)
+    expect(cells.map(({ row, col }) => [row, col])).toEqual(
       Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, i) => [Math.floor(i / GRID_SIZE), i % GRID_SIZE]),
     )
   })
@@ -168,19 +168,19 @@ describe('setupVillagerStore', () => {
   describe.each([1, 2, 3, 42, 1234])('grid rules (seed %i)', (seed) => {
     it('uses species rows, a game last row, personality columns and a gender last column', async () => {
       const { store } = await setup(seed)
-      const grid = store.getState().grid.gridObject
+      const grid = store.getState().grid.cells
 
-      for (const { row, col, category_row, category_col } of grid) {
-        expect(category_row.type).toBe(row === GRID_SIZE - 1 ? GRID_CATEGORIES.game : GRID_CATEGORIES.species)
-        expect(category_col.type).toBe(col === GRID_SIZE - 1 ? GRID_CATEGORIES.gender : GRID_CATEGORIES.personality)
+      for (const { row, col, rowCategory, colCategory } of grid) {
+        expect(rowCategory.type).toBe(row === GRID_SIZE - 1 ? GRID_CATEGORIES.game : GRID_CATEGORIES.species)
+        expect(colCategory.type).toBe(col === GRID_SIZE - 1 ? GRID_CATEGORIES.gender : GRID_CATEGORIES.personality)
       }
     })
 
     it('never repeats a row or column category and never uses excluded games', async () => {
       const { store } = await setup(seed)
-      const grid = store.getState().grid.gridObject
-      const rowValues = new Set(grid.map((c) => c.category_row.value))
-      const colValues = new Set(grid.map((c) => c.category_col.value))
+      const grid = store.getState().grid.cells
+      const rowValues = new Set(grid.map((c) => c.rowCategory.value))
+      const colValues = new Set(grid.map((c) => c.colCategory.value))
 
       expect(rowValues.size).toBe(GRID_SIZE)
       expect(colValues.size).toBe(GRID_SIZE)
@@ -191,17 +191,17 @@ describe('setupVillagerStore', () => {
 
     it('lists exactly the villagers that match both categories', async () => {
       const { store } = await setup(seed)
-      const grid = store.getState().grid.gridObject
+      const grid = store.getState().grid.cells
 
       for (const c of grid) {
-        const expected = allVillagers.filter((v) => matches(v, c.category_row) && matches(v, c.category_col))
+        const expected = allVillagers.filter((v) => matches(v, c.rowCategory) && matches(v, c.colCategory))
         expect(c.villagers.map((v) => v.id).sort()).toEqual(expected.map((v) => v.id).sort())
       }
     })
 
     it('gives 3 chances to cells with answers and locks empty cells', async () => {
       const { store } = await setup(seed)
-      for (const c of store.getState().grid.gridObject) {
+      for (const c of store.getState().grid.cells) {
         const hasAnswers = c.villagers.length > 0
         expect(c.maxScore).toBe(hasAnswers ? 3 : 0)
         expect(c.currentScore).toBe(c.maxScore)
@@ -246,27 +246,27 @@ describe('setupVillagerStore', () => {
   it(`fills in the grid when ?${QUERY_PARAM_FILL_IN_GRID} is set`, async () => {
     window.history.replaceState({}, '', `/?${QUERY_PARAM_FILL_IN_GRID}`)
     const { store } = await setup()
-    const { gridObject, selectedAnswers } = store.getState().grid
+    const { cells, answers } = store.getState().grid
     const stats = store.getState().villagers.gameStats
 
-    expect(gridObject.every((c) => c.isComplete)).toBe(true)
-    const answerable = gridObject.filter((c) => c.villagers.length > 0)
-    expect(selectedAnswers).toHaveLength(answerable.length)
-    for (const answer of selectedAnswers) {
-      const target = gridObject[answer.cellIndex]
+    expect(cells.every((c) => c.isComplete)).toBe(true)
+    const answerable = cells.filter((c) => c.villagers.length > 0)
+    expect(answers).toHaveLength(answerable.length)
+    for (const answer of answers) {
+      const target = cells[answer.cellIndex]
       expect(target.villagers[0]).toEqual(answer.villager)
     }
     // Setup counts it as played; the game-over listener counts it as finished, once
     expect(stats).toMatchObject({ gamesFinished: 1, gamesPlayed: 1 })
     expect(savedStats()).toMatchObject({ gamesFinished: 1, gamesPlayed: 1 })
-    expect(store.getState().grid.isGridFilledIn).toBe(true)
+    expect(store.getState().grid.isGameOver).toBe(true)
   })
 
   it('still sets up the game when saved stats are corrupt', async () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, '{not json')
     const { store, result } = await setup()
     expect(result.meta.requestStatus).toBe('fulfilled')
-    expect(store.getState().grid.isGridSetup).toBe(true)
+    expect(store.getState().grid.isReady).toBe(true)
     expect(store.getState().villagers.gameStats.gamesPlayed).toBe(0)
   })
 

@@ -1,12 +1,12 @@
 import { makeStore } from '@/redux/store'
-import { setupVillagerStore } from '@/redux/features/villagersSlice'
-import villagerData from '@/constants/villagers.json'
+import { setupGame } from '@/redux/features/villagersSlice'
+import { BUNDLED_VILLAGERS } from '@/constants/villagers'
 import { GRID_CATEGORIES } from '@/constants/GridSettings'
 import { withStableIds } from '@/lib/game/villagers'
 
-import type { GridObjectType } from '@/types/GridObjectType'
-import type { SelectedAnwerType } from '@/types/SelectedAnwerType'
-import type { GameStatsType, VillagerType } from '@/types/VillagerType'
+import type { GridCell } from '@/types/grid'
+import type { Answer } from '@/types/grid'
+import type { GameStats, Villager } from '@/types/villager'
 
 /** A fresh app store (same reducers and listeners as the app) for each test. */
 export const makeTestStore = makeStore
@@ -14,10 +14,10 @@ export const makeTestStore = makeStore
 export type TestStore = ReturnType<typeof makeTestStore>
 
 /** The bundled villagers, with ids filled in the way setup does. */
-export const allVillagers = withStableIds(villagerData as VillagerType[])
+export const allVillagers = withStableIds(BUNDLED_VILLAGERS)
 
 /** Find a villager in the bundled data by name (and optionally species, for duplicate names). */
-export function villager(name: string, species?: string): VillagerType {
+export function villager(name: string, species?: string): Villager {
   const found = allVillagers.find((v) => v.name === name && (!species || v.species === species))
   if (!found) {
     throw new Error(`No villager named ${name}${species ? ` (${species})` : ''} in villagers.json`)
@@ -26,14 +26,14 @@ export function villager(name: string, species?: string): VillagerType {
 }
 
 /** Build a grid cell with sensible defaults. */
-export function cell(overrides: Partial<GridObjectType> = {}): GridObjectType {
+export function cell(overrides: Partial<GridCell> = {}): GridCell {
   const villagers = overrides.villagers ?? []
   const score = villagers.length > 0 ? 3 : 0
   return {
     row: 0,
     col: 0,
-    category_row: { type: GRID_CATEGORIES.species, value: 'cat' },
-    category_col: { type: GRID_CATEGORIES.personality, value: 'lazy' },
+    rowCategory: { type: GRID_CATEGORIES.species, value: 'cat' },
+    colCategory: { type: GRID_CATEGORIES.personality, value: 'lazy' },
     villagers,
     isShowingHintImages: false,
     isShowingHintName: false,
@@ -57,18 +57,18 @@ export function seededRandom(seed: number) {
 }
 
 export type SetupOptions = {
-  grid?: GridObjectType[]
-  gameStats?: Partial<GameStatsType>
-  selectedAnswers?: SelectedAnwerType[]
+  grid?: GridCell[]
+  gameStats?: Partial<GameStats>
+  answers?: Answer[]
 }
 
 /**
  * The action a finished setup dispatches: every villager, zeroed stats (with any
  * overrides) and the given grid. Lets tests start from a known game.
  */
-export function setupDone({ grid = [], gameStats = {}, selectedAnswers = [] }: SetupOptions = {}) {
-  return setupVillagerStore.fulfilled({
-    allVillagersData: allVillagers,
+export function setupDone({ grid = [], gameStats = {}, answers = [] }: SetupOptions = {}) {
+  return setupGame.fulfilled({
+    allVillagers: allVillagers,
     gameStats: {
       highScore: 0,
       gamesFinished: 0,
@@ -77,7 +77,7 @@ export function setupDone({ grid = [], gameStats = {}, selectedAnswers = [] }: S
       ...gameStats,
     },
     grid,
-    selectedAnswers,
+    answers,
   }, 'test')
 }
 
