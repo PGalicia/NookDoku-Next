@@ -1,22 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import reducer, {
-  addToGridObject,
   addToSelectedAnswers,
   decreaseScoreOnCurrentSelectedCell,
-  getCurrentCellVillagerCount,
-  getGridCellIndex,
-  getGridObjectBasedOnCellIndex,
-  isGameComplete,
   markGameHasStarted,
-  markGridAsReady,
   markThatTheTargetGridObjectIsComplete,
+  selectSelectedCell,
   showCellHintImagesOnCurrentSelectedCell,
   showCellHintNamesOnCurrentSelectedCell,
   updateFillInGridStatus,
   updateSelectedCell,
 } from '@/redux/features/gridObjectSlice'
-import { cell, villager } from '@/test/helpers'
+import { cell, setupDone, villager } from '@/test/helpers'
 
 type GridState = ReturnType<typeof reducer>
 
@@ -25,12 +20,14 @@ const bones = villager('Bones')
 
 /** A 2-cell grid: cell 0 has two valid villagers, cell 1 has exactly one. */
 function stateWithGrid(selectedCell = 0): GridState {
-  let state = reducer(undefined, { type: '@@init' })
-  state = reducer(state, addToGridObject([
-    cell({ row: 0, col: 0, villagers: [bob, bones] }),
-    cell({ row: 0, col: 1, villagers: [bob] }),
-  ]))
-  return reducer(state, updateSelectedCell(selectedCell))
+  let state = reducer(undefined, setupDone({
+    grid: [
+      cell({ row: 0, col: 0, villagers: [bob, bones] }),
+      cell({ row: 0, col: 1, villagers: [bob] }),
+    ],
+  }))
+  state = reducer(state, updateSelectedCell(selectedCell))
+  return state
 }
 
 describe('gridObjectSlice initial state', () => {
@@ -43,22 +40,39 @@ describe('gridObjectSlice initial state', () => {
       isGridSetup: false,
       hasGameStarted: false,
       currentPlayerScore: 0,
-      currentGameMaxScore: 0,
     })
   })
 })
 
+describe('setup', () => {
+  it('takes the grid and pre-filled answers from the finished setup and marks the grid ready', () => {
+    const grid = [cell({ villagers: [bob] })]
+    const answers = [{ cellIndex: 0, villager: bob }]
+    const state = reducer(undefined, setupDone({ grid, selectedAnswers: answers }))
+    expect(state).toMatchObject({ gridObject: grid, selectedAnswers: answers, isGridSetup: true })
+  })
+})
+
 describe('simple setters', () => {
-  it('flag the grid as ready, started and filled in', () => {
-    let state = reducer(undefined, markGridAsReady())
-    state = reducer(state, markGameHasStarted())
+  it('flag the game as started and filled in', () => {
+    let state = reducer(undefined, markGameHasStarted())
     state = reducer(state, updateFillInGridStatus(true))
-    expect(state).toMatchObject({ isGridSetup: true, hasGameStarted: true, isGridFilledIn: true })
+    expect(state).toMatchObject({ hasGameStarted: true, isGridFilledIn: true })
   })
 
   it('appends selected answers', () => {
     const state = reducer(undefined, addToSelectedAnswers({ cellIndex: 4, villager: bob }))
     expect(state.selectedAnswers).toEqual([{ cellIndex: 4, villager: bob }])
+  })
+})
+
+describe('selectSelectedCell', () => {
+  it('returns the selected cell', () => {
+    expect(selectSelectedCell({ grid: stateWithGrid(1) })?.villagers).toEqual([bob])
+  })
+
+  it('returns null when nothing is selected', () => {
+    expect(selectSelectedCell({ grid: stateWithGrid(-1) })).toBeNull()
   })
 })
 
@@ -149,59 +163,5 @@ describe('hints', () => {
   it('do not cost points by themselves (the component dispatches the score decrease)', () => {
     const state = reducer(stateWithGrid(0), showCellHintImagesOnCurrentSelectedCell())
     expect(state.gridObject[0].currentScore).toBe(3)
-  })
-})
-
-describe('isGameComplete', () => {
-  it('is true only when every cell is complete', () => {
-    expect(isGameComplete([cell({ isComplete: true }), cell({ isComplete: true })])).toBe(true)
-    expect(isGameComplete([cell({ isComplete: true }), cell({ villagers: [bob] })])).toBe(false)
-  })
-
-  it('is true for an empty grid (callers guard with length > 0)', () => {
-    expect(isGameComplete([])).toBe(true)
-  })
-})
-
-describe('getGridCellIndex', () => {
-  it('converts row/col to a row-major index', () => {
-    expect(getGridCellIndex(0, 0)).toBe(0)
-    expect(getGridCellIndex(1, 2)).toBe(5)
-    expect(getGridCellIndex(2, 2)).toBe(8)
-  })
-
-  it('throws for a cell outside the grid', () => {
-    expect(() => getGridCellIndex(3, 0)).toThrow('outside the 3x3 grid')
-  })
-})
-
-describe('getGridObjectBasedOnCellIndex', () => {
-  const grid = stateWithGrid().gridObject
-
-  it('finds the cell for an index', () => {
-    expect(getGridObjectBasedOnCellIndex(1)(grid)?.villagers).toEqual([bob])
-  })
-
-  it('returns null for a negative index', () => {
-    expect(getGridObjectBasedOnCellIndex(-1)(grid)).toBeNull()
-  })
-})
-
-describe('getCurrentCellVillagerCount', () => {
-  const grid = [
-    cell({ row: 0, col: 0, villagers: [bob, bones] }),
-    cell({ row: 0, col: 1, villagers: [] }),
-  ]
-
-  it('counts the valid villagers in a cell', () => {
-    expect(getCurrentCellVillagerCount(0, 0)(grid)).toBe(2)
-  })
-
-  it('returns 0 for a cell that does not exist', () => {
-    expect(getCurrentCellVillagerCount(2, 2)(grid)).toBe(0)
-  })
-
-  it('returns 0 for a cell with no valid villagers', () => {
-    expect(getCurrentCellVillagerCount(0, 1)(grid)).toBe(0)
   })
 })

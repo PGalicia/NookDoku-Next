@@ -1,77 +1,36 @@
-/**
- * Imports
- */
-// Redux
-import {
-  createSlice,
-  createAsyncThunk,
-  current,
-  PayloadAction
-} from '@reduxjs/toolkit'
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
-// Types
-import type { VillagerType, GameStatsType } from '@/types/VillagerType'
-import type { CategoriesType } from '@/types/CategoriesType'
-
-// Constants
 import { QUERY_PARAM_FILL_IN_GRID } from '@/constants/GridSettings'
 import villagerData from '@/constants/villagers.json'
-
-// Game logic
 import { generateGrid, prefilledAnswers } from '@/lib/game/grid'
-import { loadStats, recordVillagerPick, saveStats, sortVillagersByCount } from '@/lib/stats/stats'
 import { withStableIds } from '@/lib/game/villagers'
+import { createInitialStats, loadStats, recordVillagerPick, saveStats, sortVillagersByCount } from '@/lib/stats/stats'
 
-/**
- * Initial State
- */
-const initialState = {
-  allVillagersData: [] as VillagerType[],
-  gameStats: {} as GameStatsType,
-  gridCategories: {} as CategoriesType
+import type { GameStatsType, VillagerType } from '@/types/VillagerType'
+
+export type SetupStatus = 'idle' | 'pending' | 'ready'
+
+type VillagersState = {
+  allVillagersData: VillagerType[]
+  gameStats: GameStatsType
+  setupStatus: SetupStatus
+}
+
+const initialState: VillagersState = {
+  allVillagersData: [],
+  gameStats: createInitialStats([]),
+  setupStatus: 'idle',
 }
 
 /**
- * Slice
+ * Build a new game and load the saved stats.
+ *
+ * Everything is returned in one action (the grid slice handles it too), so no
+ * component ever sees the new grid before the saved stats are loaded. Runs once:
+ * a second dispatch (React strict mode runs effects twice in development) is skipped.
  */
-export const villagers = createSlice({
-  name: 'villagers',
-  initialState,
-  reducers: {
-    increaseVillagerStat: (state, villagerId: PayloadAction<string>) => {
-      const updated = recordVillagerPick(current(state.gameStats), villagerId.payload)
-
-      if (updated) {
-        saveStats(localStorage, updated)
-        state.gameStats = updated
-      }
-    },
-    increaseGamesPlayedStat: (state) => {
-      state.gameStats.gamesPlayed++
-      saveStats(localStorage, current(state.gameStats))
-    },
-    increaseGamesFinishedStat: (state) => {
-      state.gameStats.gamesFinished++
-      saveStats(localStorage, current(state.gameStats))
-    },
-    updateTopScore: (state, score: PayloadAction<number>) => {
-      state.gameStats.highScore = score.payload
-      saveStats(localStorage, current(state.gameStats))
-    }
-  },
-  extraReducers: (builder) => {
-    builder.addCase(setupVillagerStore.fulfilled, (state, { payload }) => {
-      state.allVillagersData = payload.allVillagersData
-      state.gridCategories = payload.gridCategories
-      state.gameStats = payload.gameStats
-    })
-  }
-})
-
 export const setupVillagerStore = createAsyncThunk(
   'villagers/setupVillagerStore',
-  // Everything is returned in one action (the grid slice handles it too), so no
-  // component ever sees the new grid before the saved stats are loaded.
   async () => {
     // Bundled data (refresh with `npm run data:villagers`). Older-game villagers
     // have no id in the data, so give them one.
@@ -80,32 +39,70 @@ export const setupVillagerStore = createAsyncThunk(
     // Debug mode: ?fillInGrid starts the game already solved
     const isGridFilledIn = new URLSearchParams(window.location.search).get(QUERY_PARAM_FILL_IN_GRID) !== null
 
-    const { grid, categories } = generateGrid(villagersData, { prefilled: isGridFilledIn })
+    const { grid } = generateGrid(villagersData, { prefilled: isGridFilledIn })
 
     const savedStats = loadStats(localStorage, villagersData)
     const gameStats: GameStatsType = {
       ...savedStats,
-      // A pre-filled game counts as played here; GameGrid counts it as finished,
-      // the same way it does for any completed grid
+      // A pre-filled game counts as played here; the game-over listener counts it
+      // as finished, the same way it does for any completed grid
       gamesPlayed: savedStats.gamesPlayed + (isGridFilledIn ? 1 : 0),
-      villagers: sortVillagersByCount(savedStats.villagers)
+      villagers: sortVillagersByCount(savedStats.villagers),
     }
     saveStats(localStorage, gameStats)
 
     return {
       allVillagersData: villagersData,
-      gridCategories: categories,
       gameStats,
       grid,
-      selectedAnswers: isGridFilledIn ? prefilledAnswers(grid) : []
+      selectedAnswers: isGridFilledIn ? prefilledAnswers(grid) : [],
     }
-  }
+  },
+  {
+    condition: (_, { getState }) => (getState() as { villagers: VillagersState }).villagers.setupStatus === 'idle',
+  },
 )
+
+export const villagers = createSlice({
+  name: 'villagers',
+  initialState,
+  reducers: {
+    increaseVillagerStat: (state, { payload: villagerId }: PayloadAction<string>) => {
+      const updated = recordVillagerPick(state.gameStats, villagerId)
+      if (updated) {
+        state.gameStats = updated
+      }
+    },
+    increaseGamesPlayedStat: (state) => {
+      state.gameStats.gamesPlayed++
+    },
+    increaseGamesFinishedStat: (state) => {
+      state.gameStats.gamesFinished++
+    },
+    updateTopScore: (state, { payload: score }: PayloadAction<number>) => {
+      state.gameStats.highScore = score
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(setupVillagerStore.pending, (state) => {
+        state.setupStatus = 'pending'
+      })
+      .addCase(setupVillagerStore.fulfilled, (state, { payload }) => {
+        state.allVillagersData = payload.allVillagersData
+        state.gameStats = payload.gameStats
+        state.setupStatus = 'ready'
+      })
+      .addCase(setupVillagerStore.rejected, (state) => {
+        state.setupStatus = 'idle'
+      })
+  },
+})
 
 export const {
   increaseVillagerStat,
   increaseGamesPlayedStat,
   increaseGamesFinishedStat,
-  updateTopScore
+  updateTopScore,
 } = villagers.actions
 export default villagers.reducer

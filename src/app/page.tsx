@@ -4,11 +4,10 @@
  * Imports
  */
 // React
-import { useDispatch, useSelector } from 'react-redux'
 import React, { useEffect } from 'react'
 
 // Redux
-import { AppDispatch, RootState } from '@/redux/store'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { setupVillagerStore } from '@/redux/features/villagersSlice'
 
 // Components
@@ -22,12 +21,12 @@ export default function Home() {
   /**
    * Redux
    */
-  const isGridSetup = useSelector((state: RootState) => state.gridObjectReducer.isGridSetup);
-  const isGridFilledIn = useSelector((state: RootState) => state.gridObjectReducer.isGridFilledIn);
-  const currentPlayerScore = useSelector((state: RootState) => state.gridObjectReducer.currentPlayerScore);
-  const isPickAVillagerModalActive = useSelector((state: RootState) => state.modalReducer.isPickAVillagerModalActive);
-  const isHowToPlayModalActive = useSelector((state: RootState) => state.modalReducer.isHowToPlayModalActive);
-  const dispatch = useDispatch<AppDispatch>();
+  const isGridSetup = useAppSelector((state) => state.grid.isGridSetup);
+  const isGridFilledIn = useAppSelector((state) => state.grid.isGridFilledIn);
+  const currentPlayerScore = useAppSelector((state) => state.grid.currentPlayerScore);
+  const isPickAVillagerModalActive = useAppSelector((state) => state.modal.isPickAVillagerModalActive);
+  const isHowToPlayModalActive = useAppSelector((state) => state.modal.isHowToPlayModalActive);
+  const dispatch = useAppDispatch();
 
   /**
    * Hooks

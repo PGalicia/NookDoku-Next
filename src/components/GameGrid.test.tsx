@@ -4,9 +4,7 @@ import { Provider } from 'react-redux'
 
 import GameGrid from '@/components/GameGrid'
 import {
-  addToGridObject,
   addToSelectedAnswers,
-  markGridAsReady,
   markThatTheTargetGridObjectIsComplete,
   updateSelectedCell,
 } from '@/redux/features/gridObjectSlice'
@@ -47,9 +45,7 @@ function renderGrid(store: TestStore) {
 
 function storeWith(grid: GridObjectType[], gameStats: Partial<GameStatsType> = {}) {
   const store = makeTestStore()
-  loadVillagers(store, gameStats)
-  store.dispatch(addToGridObject(grid))
-  store.dispatch(markGridAsReady())
+  loadVillagers(store, { grid, gameStats })
   return store
 }
 
@@ -67,8 +63,8 @@ describe('GameGrid cell clicks', () => {
 
     fireEvent.click(cellAt(4))
 
-    expect(store.getState().gridObjectReducer.currentlySelectedCell).toBe(4)
-    expect(store.getState().modalReducer.isPickAVillagerModalActive).toBe(true)
+    expect(store.getState().grid.currentlySelectedCell).toBe(4)
+    expect(store.getState().modal.isPickAVillagerModalActive).toBe(true)
   })
 
   it('ignores cells with no valid villagers', () => {
@@ -77,7 +73,7 @@ describe('GameGrid cell clicks', () => {
 
     fireEvent.click(cellAt(0))
 
-    expect(store.getState().modalReducer.isPickAVillagerModalActive).toBe(false)
+    expect(store.getState().modal.isPickAVillagerModalActive).toBe(false)
   })
 
   it('ignores cells that are already answered or locked', () => {
@@ -89,10 +85,10 @@ describe('GameGrid cell clicks', () => {
 
     fireEvent.click(cellAt(0))
     fireEvent.click(cellAt(1))
-    expect(store.getState().modalReducer.isPickAVillagerModalActive).toBe(false)
+    expect(store.getState().modal.isPickAVillagerModalActive).toBe(false)
 
     fireEvent.click(cellAt(2))
-    expect(store.getState().modalReducer.isPickAVillagerModalActive).toBe(true)
+    expect(store.getState().modal.isPickAVillagerModalActive).toBe(true)
   })
 })
 
@@ -102,8 +98,8 @@ describe('GameGrid game over', () => {
     renderGrid(store)
     answer(store, 0)
 
-    expect(store.getState().gridObjectReducer.isGridFilledIn).toBe(false)
-    expect(store.getState().villagersReducer.gameStats.gamesFinished).toBe(0)
+    expect(store.getState().grid.isGridFilledIn).toBe(false)
+    expect(store.getState().villagers.gameStats.gamesFinished).toBe(0)
   })
 
   it('counts a finished game and saves a new top score when the last cell closes', () => {
@@ -111,8 +107,8 @@ describe('GameGrid game over', () => {
     renderGrid(store)
     answer(store, 0)
 
-    expect(store.getState().gridObjectReducer.isGridFilledIn).toBe(true)
-    expect(store.getState().villagersReducer.gameStats).toMatchObject({ gamesFinished: 1, highScore: 60 })
+    expect(store.getState().grid.isGridFilledIn).toBe(true)
+    expect(store.getState().villagers.gameStats).toMatchObject({ gamesFinished: 1, highScore: 60 })
   })
 
   it('keeps the old top score when it was higher', () => {
@@ -120,7 +116,7 @@ describe('GameGrid game over', () => {
     renderGrid(store)
     answer(store, 0)
 
-    expect(store.getState().villagersReducer.gameStats).toMatchObject({ gamesFinished: 1, highScore: 500 })
+    expect(store.getState().villagers.gameStats).toMatchObject({ gamesFinished: 1, highScore: 500 })
   })
 
   // In the app, GameGrid is already on screen while setup runs. The grid must never
@@ -139,7 +135,7 @@ describe('GameGrid game over', () => {
 
     const saved = JSON.parse(localStorage.getItem('nookdoku_stats')!)
     expect(saved).toMatchObject({ highScore: 50, gamesPlayed: 7, gamesFinished: 5 })
-    expect(store.getState().villagersReducer.gameStats).toMatchObject({ highScore: 50, gamesPlayed: 7, gamesFinished: 5 })
+    expect(store.getState().villagers.gameStats).toMatchObject({ highScore: 50, gamesPlayed: 7, gamesFinished: 5 })
   })
 
   it(`counts a ?${QUERY_PARAM_FILL_IN_GRID} game as played and finished once`, async () => {
@@ -150,6 +146,6 @@ describe('GameGrid game over', () => {
     await store.dispatch(setupVillagerStore())
     renderGrid(store)
 
-    expect(store.getState().villagersReducer.gameStats).toMatchObject({ gamesPlayed: 1, gamesFinished: 1 })
+    expect(store.getState().villagers.gameStats).toMatchObject({ gamesPlayed: 1, gamesFinished: 1 })
   })
 })

@@ -1,9 +1,10 @@
 /**
  * Imports
  */
+// Redux hooks
+import { useAppSelector } from '@/redux/hooks'
+
 // Redux
-import { RootState } from '@/redux/store'
-import { useSelector } from 'react-redux'
 
 // Components
 import Image from 'next/image'
@@ -49,8 +50,8 @@ function Counter ({ count = 0, maxChar }: CountProps) {
 }
 
 export default function GameStats () {
-  const gameStats = useSelector((state: RootState) => state.villagersReducer.gameStats)
-  const allVillagersData = useSelector((state: RootState) => state.villagersReducer.allVillagersData);
+  const gameStats = useAppSelector((state) => state.villagers.gameStats)
+  const allVillagersData = useAppSelector((state) => state.villagers.allVillagersData);
 
   /**
    * Methods

@@ -1,68 +1,59 @@
-/**
- * Imports
- */
-// Redux
-import { createSlice, PayloadAction, createSelector } from '@reduxjs/toolkit'
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
-// Types
-import type { GridObjectType } from '@/types/GridObjectType';
-import type { SelectedAnwerType } from '@/types/SelectedAnwerType';
-
-// Setup
 import { setupVillagerStore } from '@/redux/features/villagersSlice'
+import { findCellByIndex } from '@/lib/game/grid'
+import { cellPoints, loseChance } from '@/lib/game/scoring'
 
-// Game logic
-import { toCellIndex } from '@/lib/game/cellIndex'
-import { cellVillagerCount, findCellByIndex } from '@/lib/game/grid'
-import { cellPoints, isGameComplete as isGridComplete, loseChance } from '@/lib/game/scoring'
+import type { GridObjectType } from '@/types/GridObjectType'
+import type { SelectedAnwerType } from '@/types/SelectedAnwerType'
 
-/**
- * Initial State
- */
-const initialState = {
-  gridObject: [] as GridObjectType[],
+type GridState = {
+  gridObject: GridObjectType[]
+  /** Index of the cell the Pick a villager modal is for; -1 when none. */
+  currentlySelectedCell: number
+  selectedAnswers: SelectedAnwerType[]
+  /** True once every cell is complete (the game is over). */
+  isGridFilledIn: boolean
+  isGridSetup: boolean
+  hasGameStarted: boolean
+  currentPlayerScore: number
+}
+
+const initialState: GridState = {
+  gridObject: [],
   currentlySelectedCell: -1,
-  selectedAnswers: [] as SelectedAnwerType[],
+  selectedAnswers: [],
   isGridFilledIn: false,
   isGridSetup: false,
   hasGameStarted: false,
   currentPlayerScore: 0,
-  currentGameMaxScore: 0
 }
 
-type GridState = typeof initialState
-
-function selectedCell(state: GridState) {
+function selectedCellIn(state: GridState) {
   return findCellByIndex(state.gridObject, state.currentlySelectedCell)
 }
 
-/**
- * Slice
- */
-export const gridObject = createSlice({
-  name: 'gridObject',
+export const grid = createSlice({
+  name: 'grid',
   initialState,
   reducers: {
-    addToGridObject: (state, item: PayloadAction<GridObjectType[]>) => {
-      state.gridObject = item.payload
-    },
-    updateSelectedCell: (state, cellIndex: PayloadAction<number>) => {
-      state.currentlySelectedCell = cellIndex.payload
+    updateSelectedCell: (state, { payload: cellIndex }: PayloadAction<number>) => {
+      state.currentlySelectedCell = cellIndex
     },
     showCellHintImagesOnCurrentSelectedCell: (state) => {
-      const cell = selectedCell(state)
+      const cell = selectedCellIn(state)
       if (cell) {
         cell.isShowingHintImages = true
       }
     },
     showCellHintNamesOnCurrentSelectedCell: (state) => {
-      const cell = selectedCell(state)
+      const cell = selectedCellIn(state)
       if (cell) {
         cell.isShowingHintName = true
       }
     },
     decreaseScoreOnCurrentSelectedCell: (state) => {
-      const cell = selectedCell(state)
+      const cell = selectedCellIn(state)
       if (cell) {
         const { currentScore, isLocked } = loseChance(cell.currentScore)
         cell.currentScore = currentScore
@@ -70,30 +61,21 @@ export const gridObject = createSlice({
       }
     },
     markThatTheTargetGridObjectIsComplete: (state) => {
-      const cell = selectedCell(state)
+      const cell = selectedCellIn(state)
       if (cell) {
         cell.isComplete = true
         state.currentPlayerScore += cellPoints(cell)
       }
     },
-    updateFillInGridStatus: (state, status: PayloadAction<boolean>) => {
-      state.isGridFilledIn = status.payload
+    updateFillInGridStatus: (state, { payload: status }: PayloadAction<boolean>) => {
+      state.isGridFilledIn = status
     },
-    addToSelectedAnswers: (state, answer: PayloadAction<SelectedAnwerType>) => {
-      state.selectedAnswers.push(answer.payload)
-    },
-    markGridAsReady: (state) => {
-      state.isGridSetup = true
+    addToSelectedAnswers: (state, { payload: answer }: PayloadAction<SelectedAnwerType>) => {
+      state.selectedAnswers.push(answer)
     },
     markGameHasStarted: (state) => {
       state.hasGameStarted = true
     },
-    updatePlayerScore: (state, score: PayloadAction<number>) => {
-      state.currentPlayerScore = score.payload
-    },
-    updateCurrentGameMaxScore: (state, score: PayloadAction<number>) => {
-      state.currentGameMaxScore = score.payload
-    }
   },
   extraReducers: (builder) => {
     // The new grid arrives in the same action as the saved stats
@@ -102,29 +84,13 @@ export const gridObject = createSlice({
       state.selectedAnswers = payload.selectedAnswers
       state.isGridSetup = true
     })
-  }
+  },
 })
 
-export const isGameComplete = (gridObject: GridObjectType[]) => isGridComplete(gridObject)
-
-export const getGridCellIndex = (rowIndex: number, colIndex: number) => toCellIndex(rowIndex, colIndex)
-
-export const getCurrentCellVillagerCount = (rowIndex: number, colIndex: number) => (
-  createSelector(
-    (gridObject: GridObjectType[]) => gridObject,
-    (gridObject) => cellVillagerCount(gridObject, rowIndex, colIndex)
-  )
-)
-
-export const getGridObjectBasedOnCellIndex = (index: number) => (
-  createSelector(
-    (gridObject: GridObjectType[]) => gridObject,
-    (gridObject) => findCellByIndex(gridObject, index)
-  )
-)
+/** The cell the Pick a villager modal is for, or null when none is selected. */
+export const selectSelectedCell = (state: { grid: GridState }) => selectedCellIn(state.grid)
 
 export const {
-  addToGridObject,
   updateSelectedCell,
   showCellHintImagesOnCurrentSelectedCell,
   showCellHintNamesOnCurrentSelectedCell,
@@ -132,9 +98,6 @@ export const {
   updateFillInGridStatus,
   addToSelectedAnswers,
   markGameHasStarted,
-  markGridAsReady,
   markThatTheTargetGridObjectIsComplete,
-  updatePlayerScore,
-  updateCurrentGameMaxScore
-} = gridObject.actions
-export default gridObject.reducer
+} = grid.actions
+export default grid.reducer

@@ -1,11 +1,12 @@
 /**
  * Imports
  */
+// Redux hooks
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+
 // Redux
-import { useDispatch, useSelector } from 'react-redux'
-import { AppDispatch } from '@/redux/store'
 import {
-  getGridObjectBasedOnCellIndex,
+  selectSelectedCell,
   decreaseScoreOnCurrentSelectedCell,
   addToSelectedAnswers,
   markGameHasStarted,
@@ -13,9 +14,6 @@ import {
 } from '@/redux/features/gridObjectSlice'
 import { increaseGamesPlayedStat, increaseVillagerStat } from '@/redux/features/villagersSlice'
 import { closePickAVillagerModal } from '@/redux/features/modalSlice'
-
-// Types
-import type { RootState } from '@/redux/store'
 
 // Game logic
 import { resolveAnswer, searchVillagers, splitOnMatch } from '@/lib/game/search'
@@ -34,12 +32,12 @@ export default function AutocompleteDefault() {
   /**
    * Redux
    */
-  const allVillagersData = useSelector((state: RootState) => state.villagersReducer.allVillagersData)
-  const gridObject = useSelector((state: RootState) => state.gridObjectReducer.gridObject)
-  const hasGameStarted = useSelector((state: RootState) => state.gridObjectReducer.hasGameStarted)
-  const currentlySelectedCell = useSelector((state: RootState) => state.gridObjectReducer.currentlySelectedCell)
-  const selectedAnswers = useSelector((state: RootState) => state.gridObjectReducer.selectedAnswers)
-  const dispatch = useDispatch<AppDispatch>()
+  const allVillagersData = useAppSelector((state) => state.villagers.allVillagersData)
+  const targetGridObject = useAppSelector(selectSelectedCell)
+  const hasGameStarted = useAppSelector((state) => state.grid.hasGameStarted)
+  const currentlySelectedCell = useAppSelector((state) => state.grid.currentlySelectedCell)
+  const selectedAnswers = useAppSelector((state) => state.grid.selectedAnswers)
+  const dispatch = useAppDispatch()
 
   // Each villager can be used once per grid, so used villagers are not suggested
   const usedVillagerIds = useMemo(
@@ -84,17 +82,14 @@ export default function AutocompleteDefault() {
 
   // Determine what happens when users click on a villager
   function onVillagerClick (index: number = chosenIndex) {
-    // Nothing to pick when there are no suggestions
+    // Nothing to pick when there are no suggestions or no cell is selected
     const suggestion = suggestions[index]
-    if (!suggestion) {
+    if (!suggestion || !targetGridObject) {
       return
     }
 
-    // Grab the target gridObject
-    const targetGridObject = getGridObjectBasedOnCellIndex(currentlySelectedCell)(gridObject)!
-
     // The villager with this name who fits the cell, or null for a wrong answer
-    const targetVillager = resolveAnswer(suggestion, targetGridObject?.villagers)
+    const targetVillager = resolveAnswer(suggestion, targetGridObject.villagers)
 
     if (targetVillager) {
       // Add the villager to 'selectedAnswers' list. This is to prevent user from accessing an already answered cell
@@ -113,7 +108,7 @@ export default function AutocompleteDefault() {
       dispatch(decreaseScoreOnCurrentSelectedCell())
 
       // If the currentScore reaches zero, perform actions needed to close the modal
-      if ((targetGridObject?.currentScore - 1) <= 0) {
+      if ((targetGridObject.currentScore - 1) <= 0) {
         closeModalActions();
       }
     }

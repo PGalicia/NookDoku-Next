@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 
 import AutocompleteDefault from '@/components/AutocompleteDefault'
-import { addToGridObject, updateSelectedCell } from '@/redux/features/gridObjectSlice'
+import { updateSelectedCell } from '@/redux/features/gridObjectSlice'
 import { openPickAVillagerModal } from '@/redux/features/modalSlice'
 import { cell, loadVillagers, makeTestStore, villager, type TestStore } from '@/test/helpers'
 
@@ -15,8 +15,7 @@ import type { GridObjectType } from '@/types/GridObjectType'
  */
 function renderAutocomplete(grid: GridObjectType[], selectedCell = 0) {
   const store = makeTestStore()
-  loadVillagers(store)
-  store.dispatch(addToGridObject(grid))
+  loadVillagers(store, { grid })
   store.dispatch(updateSelectedCell(selectedCell))
   store.dispatch(openPickAVillagerModal())
 
@@ -43,7 +42,7 @@ function suggestions() {
 }
 
 function grid(store: TestStore) {
-  return store.getState().gridObjectReducer
+  return store.getState().grid
 }
 
 const bob = villager('Bob')
@@ -100,11 +99,11 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bob')
 
     const state = store.getState()
-    expect(state.gridObjectReducer.selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
-    expect(state.gridObjectReducer.gridObject[0].isComplete).toBe(true)
-    expect(state.gridObjectReducer.currentPlayerScore).toBe(30)
-    expect(state.villagersReducer.gameStats.villagers[0]).toMatchObject({ name: 'Bob', count: 1 })
-    expect(state.modalReducer.isPickAVillagerModalActive).toBe(false)
+    expect(state.grid.selectedAnswers).toEqual([{ cellIndex: 0, villager: bob }])
+    expect(state.grid.gridObject[0].isComplete).toBe(true)
+    expect(state.grid.currentPlayerScore).toBe(30)
+    expect(state.villagers.gameStats.villagers[0]).toMatchObject({ name: 'Bob', count: 1 })
+    expect(state.modal.isPickAVillagerModalActive).toBe(false)
   })
 
   it('takes a chance away for a wrong answer and keeps the modal open', () => {
@@ -112,9 +111,9 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bones')
 
     const state = store.getState()
-    expect(state.gridObjectReducer.gridObject[0].currentScore).toBe(2)
-    expect(state.gridObjectReducer.selectedAnswers).toEqual([])
-    expect(state.modalReducer.isPickAVillagerModalActive).toBe(true)
+    expect(state.grid.gridObject[0].currentScore).toBe(2)
+    expect(state.grid.selectedAnswers).toEqual([])
+    expect(state.modal.isPickAVillagerModalActive).toBe(true)
   })
 
   it('locks the cell with no points and closes the modal after three wrong answers', () => {
@@ -124,9 +123,9 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bones')
 
     const state = store.getState()
-    expect(state.gridObjectReducer.gridObject[0]).toMatchObject({ currentScore: 0, isComplete: true })
-    expect(state.gridObjectReducer.currentPlayerScore).toBe(0)
-    expect(state.modalReducer.isPickAVillagerModalActive).toBe(false)
+    expect(state.grid.gridObject[0]).toMatchObject({ currentScore: 0, isComplete: true })
+    expect(state.grid.currentPlayerScore).toBe(0)
+    expect(state.modal.isPickAVillagerModalActive).toBe(false)
   })
 
   it('counts a game as played on the first answer only', () => {
@@ -134,8 +133,8 @@ describe('AutocompleteDefault answering', () => {
     submit(input, 'bones')
     submit(input, 'bones')
 
-    expect(store.getState().gridObjectReducer.hasGameStarted).toBe(true)
-    expect(store.getState().villagersReducer.gameStats.gamesPlayed).toBe(1)
+    expect(store.getState().grid.hasGameStarted).toBe(true)
+    expect(store.getState().villagers.gameStats.gamesPlayed).toBe(1)
   })
 })
 
@@ -176,7 +175,7 @@ describe('AutocompleteDefault names', () => {
     submit(input, 'carmen')
 
     expect(grid(store).selectedAnswers).toEqual([{ cellIndex: 0, villager: target }])
-    const stats = store.getState().villagersReducer.gameStats.villagers
+    const stats = store.getState().villagers.gameStats.villagers
     expect(stats.find((v) => v.id === target.id)?.count).toBe(1)
     expect(stats.find((v) => v.id === villager('Carmen', other).id)?.count).toBe(0)
   })

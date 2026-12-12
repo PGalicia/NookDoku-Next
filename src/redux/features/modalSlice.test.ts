@@ -14,7 +14,6 @@ describe('modalSlice', () => {
     expect(initial).toEqual({
       isPickAVillagerModalActive: false,
       isHowToPlayModalActive: false,
-      isEndOfGameModalActive: false,
     })
   })
 
