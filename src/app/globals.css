@@ -1,10 +1,108 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-@layer {
-    :root {
-      --color-primary: 1 64 231;
-      --color-secondary: 255 204 0;
-    }
+/* Tokens from DESIGN.md (PostHog style, ultramarine primary, yellow accent) */
+@theme {
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-primary: rgb(1 64 231);
+  --color-primary-pressed: #0135c2;
+  --color-primary-active: #002a9c;
+  --color-primary-soft: #e1e8fc;
+  --color-on-primary: #ffffff;
+
+  --color-accent: rgb(255 204 0);
+  --color-accent-pressed: #e6b800;
+  --color-accent-soft: #fff4c2;
+  --color-accent-hover: #ffe680;
+  --color-on-accent: #23251d;
+
+  --color-ink: #23251d;
+  --color-body: #4d4f46;
+  --color-charcoal: #33342d;
+  --color-mute: #63655b;
+  --color-ash: #9b9c92;
+  --color-stone: #b6b7af;
+  --color-hairline: #bfc1b7;
+  --color-hairline-soft: #dcdfd2;
+  --color-control-border: #8a8c80;
+
+  --color-canvas: #eeefe9;
+  --color-surface-soft: #e5e7e0;
+  --color-surface-card: #ffffff;
+  --color-surface-doc: #fcfcfa;
+  --color-surface-dark: #23251d;
+  --color-on-dark: #ffffff;
+
+  --color-danger: #a8322b;
+  --color-danger-icon: #cd4239;
+  --color-danger-soft: #f7d6d3;
+  --color-success: #23704f;
+  --color-success-soft: #d9eddf;
+  --color-info-soft: #e1e8fc;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-dialog: 0 12px 32px rgb(35 37 29 / 0.18);
+
+  --animate-dialog-in: dialog-in 160ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-body);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  button,
+  a,
+  input {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(35 37 29 / 0.45);
+  }
+}
+
+/* Cells nobody fits: diagonal hatching on the soft surface */
+@utility bg-hatch {
+  background-color: var(--color-surface-soft);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    var(--color-hairline-soft) 7px 9px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
